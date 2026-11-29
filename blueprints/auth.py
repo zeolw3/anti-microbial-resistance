@@ -1,16 +1,21 @@
 """Register, log in, verify email, reset password, log out."""
 import os
 import re
+import secrets
+import time
 from datetime import timedelta
 
-from flask import Blueprint, current_app, flash, redirect, render_template, request, session, url_for
+from flask import (
+    Blueprint, abort, current_app, flash, redirect, render_template, request, session, url_for,
+)
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from extensions import db
-from models import Patient                      # ASSUMPTION: Patient(id=..., name=...) is enough to create a row
+from models import Doctor, LaboratoryUser, Patient   # ASSUMPTION: Patient(id=..., name=...) is enough to create a row
 from models_auth import User, utcnow
 from services.mailer import send_email
+from services.permissions import log_event
 
 bp = Blueprint("auth", __name__, url_prefix="/auth")
 
@@ -24,6 +29,13 @@ RESET_HOURS = 1
 _DUMMY_HASH = generate_password_hash("not-a-real-password")  # equalises timing for unknown emails
 ROLE_NAMES = {"patient": "patient", "doctor": "doctor", "lab": "laboratory"}
 PASSWORD_RULE = f"Use a password of {MIN_PASSWORD} to {MAX_PASSWORD} characters."
+
+# Team access: the seeded demo people, reachable only with the TEAM_ACCESS_KEY secret.
+TEAM_PROFILES = {"patient": "P001", "doctor": "DR001", "lab": "LAB001"}
+_TEAM_MODELS = {"patient": Patient, "doctor": Doctor, "lab": LaboratoryUser}
+TEAM_MAX_TRIES = 10
+TEAM_WINDOW_SECONDS = 15 * 60
+_team_attempts = {}   # client ip -> recent attempt times (one process; fine for this prototype)
 
 
 # ---------- helpers ----------
@@ -210,3 +222,60 @@ def reset(token):
 @bp.get("/privacy")
 def privacy():
     return render_template("auth/privacy.html")
+
+
+# ---------- team access (for the people who built the app) ----------
+
+def _team_key():
+    """The secret, or None when team access is switched off (unset or too short)."""
+    key = os.environ.get("TEAM_ACCESS_KEY", "")
+    return key if len(key) >= 16 else None
+
+
+def _team_client():
+    forwarded = request.headers.get("X-Forwarded-For", "")
+    ip = forwarded.split(",")[-1].strip() if forwarded else (request.remote_addr or "?")
+    now = time.time()
+    recent = [t for t in _team_attempts.get(ip, []) if now - t < TEAM_WINDOW_SECONDS]
+    _team_attempts[ip] = recent
+    return ip, len(recent) >= TEAM_MAX_TRIES
+
+
+@bp.route("/team", methods=["GET", "POST"])
+def team():
+    key = _team_key()
+    if key is None:
+        abort(404)                      # does not exist unless TEAM_ACCESS_KEY is set
+    if request.method == "GET":
+        return render_template("auth/team.html")
+
+    ip, blocked = _team_client()
+    if blocked:
+        flash("Too many attempts. Try again in a few minutes.", "error")
+        return render_template("auth/team.html"), 429
+    _team_attempts[ip].append(time.time())
+
+    role = request.form.get("role", "")
+    sent = request.form.get("key", "")[:MAX_PASSWORD]
+    if role not in TEAM_PROFILES or not secrets.compare_digest(sent.encode(), key.encode()):
+        flash("That key or role is not valid.", "error")
+        return render_template("auth/team.html"), 403
+
+    profile_id = TEAM_PROFILES[role]
+    if db.session.get(_TEAM_MODELS[role], profile_id) is None:
+        flash(f"Demo profile {profile_id} does not exist yet. Let the seed run first.", "error")
+        return render_template("auth/team.html"), 400
+
+    email = f"team-{role}@amr-bridge.invalid"
+    user = db.session.scalar(db.select(User).where(User.email == email))
+    if user is None:
+        user = User(email=email, role=role, profile_id=profile_id, email_verified=True)
+        user.set_password(secrets.token_urlsafe(32))    # nobody knows it; only the key gets in
+        db.session.add(user)
+    log_event(role, profile_id, "team_login", details="team access key")
+    db.session.commit()
+
+    _team_attempts[ip] = []
+    session.clear()
+    session["user_id"] = user.id
+    return redirect(url_for(f"{role}.dashboard"))
