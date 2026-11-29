@@ -16,11 +16,14 @@ bp = Blueprint("auth", __name__, url_prefix="/auth")
 
 EMAIL_RE = re.compile(r"^[^@\s]{1,64}@[^@\s]+\.[^@\s]+$")
 MIN_PASSWORD = 10
+MAX_PASSWORD = 128
 MAX_FAILS = 5
 LOCK_MINUTES = 15
 VERIFY_HOURS = 48
 RESET_HOURS = 1
 _DUMMY_HASH = generate_password_hash("not-a-real-password")  # equalises timing for unknown emails
+ROLE_NAMES = {"patient": "patient", "doctor": "doctor", "lab": "laboratory"}
+PASSWORD_RULE = f"Use a password of {MIN_PASSWORD} to {MAX_PASSWORD} characters."
 
 
 # ---------- helpers ----------
@@ -83,8 +86,8 @@ def register():
             problem = "Enter your name (up to 100 characters)."
         elif not EMAIL_RE.match(email) or len(email) > 254:
             problem = "Enter a valid email address."
-        elif len(password) < MIN_PASSWORD:
-            problem = f"Use a password of at least {MIN_PASSWORD} characters."
+        elif not MIN_PASSWORD <= len(password) <= MAX_PASSWORD:
+            problem = PASSWORD_RULE
         elif not request.form.get("consent"):
             problem = "Please accept the privacy notice."
         if problem:
@@ -122,7 +125,8 @@ def verify(token):
 def login():
     if request.method == "POST":
         email = request.form.get("email", "").strip().lower()
-        password = request.form.get("password", "")
+        password = request.form.get("password", "")[:MAX_PASSWORD]
+        chosen_role = request.form.get("role", "")
         user = db.session.scalar(db.select(User).where(User.email == email))
         generic = "Wrong email or password."
 
@@ -146,6 +150,12 @@ def login():
 
         if _require_verified() and not user.email_verified:
             flash("Verify your email first. Check your inbox for the link.", "error")
+            return render_template("auth/login.html"), 403
+
+        # The password was right. If they picked the wrong interface, say so and do not log in.
+        if chosen_role in ROLE_NAMES and chosen_role != user.role:
+            flash(f"This is a {ROLE_NAMES[user.role]} account. Choose "
+                  f"{ROLE_NAMES[user.role].capitalize()} above and log in again.", "error")
             return render_template("auth/login.html"), 403
 
         user.failed_logins, user.locked_until = 0, None
@@ -185,8 +195,8 @@ def reset(token):
         return redirect(url_for("auth.forgot"))
     if request.method == "POST":
         password = request.form.get("password", "")
-        if len(password) < MIN_PASSWORD:
-            flash(f"Use a password of at least {MIN_PASSWORD} characters.", "error")
+        if not MIN_PASSWORD <= len(password) <= MAX_PASSWORD:
+            flash(PASSWORD_RULE, "error")
             return render_template("auth/reset.html", token=token), 400
         user.set_password(password)
         user.email_verified = True            # they proved they own the inbox
