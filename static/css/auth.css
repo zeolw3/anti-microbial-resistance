@@ -38,3 +38,8 @@
 
 .auth-links { margin: 1rem 0 0; text-align: center; font-size: .92rem; }
 .auth-foot { text-align: center; font-size: .9rem; color: var(--muted); margin-top: 1.25rem; }
+
+/* ---- register / reset extras ---- */
+.field-hint { margin: .3rem 0 0; font-size: .82rem; color: var(--muted); }
+.auth-card .check.consent { display: flex; align-items: flex-start; gap: .55rem; font-weight: 400; margin: 0 0 1.1rem; }
+.auth-card .check.consent input { margin-top: .25rem; }
