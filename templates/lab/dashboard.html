@@ -1,36 +1,173 @@
 {% extends "base.html" %}
-{# PLACEHOLDER owned by the lab dashboard developer. See API_CONTRACT.md. #}
 {% block title %}Laboratory - AMR Bridge{% endblock %}
+{% block head_extra %}<link rel="stylesheet" href="{{ url_for('static', filename='css/lab.css') }}">{% endblock %}
+
 {% block content %}
-<h1>{{ technician.name }} <small>{{ technician.id }}</small></h1>
-<datalist id="antibiotics">{% for n in antibiotic_names %}<option value="{{ n }}">{% endfor %}</datalist>
+{% set n_awaiting = cases | selectattr('status', 'equalto', 'assigned') | list | length %}
+{% set n_reported = cases | selectattr('status', 'equalto', 'reported') | list | length %}
 
-<section class="card"><h2>Register or update a sample</h2>
-  <form method="post" action="{{ url_for('lab.add_report') }}" class="form">
-    {{ csrf_field() }}
-    <label>Patient ID <input name="patient_id" maxlength="10" required></label>
-    <label>Sample ID <input name="sample_id" maxlength="50" required></label>
-    <label>Specimen type <select name="specimen_type">{% for s in specimen_types %}<option value="{{ s }}">{{ s }}</option>{% endfor %}</select></label>
-    <label>Collected on <input type="date" name="collected_on" required></label>
-    <label>Reported on <input type="date" name="reported_on"></label>
-    <label>Laboratory notes <textarea name="lab_notes" maxlength="2000"></textarea></label>
-    <button class="btn" type="submit">Save report</button>
-  </form>
-</section>
+<header class="lab-head">
+  <div>
+    <h1>Laboratory workbench</h1>
+    <p class="muted">{{ technician.name }} ({{ technician.id }}). This page shows sample details for your assigned cases only.</p>
+  </div>
+  <a class="btn btn--secondary" href="#register">Register a sample</a>
+</header>
 
-{% for r in cases %}
-<section class="card">
-  <h2>{{ r.sample_id }} <span class="badge">{{ r.status }}</span></h2>
-  <p>Patient {{ r.patient_id }} - {{ r.specimen_type }}, collected {{ r.collected_on }}</p>
-  <ul>{% for x in r.results %}<li>{{ x.organism }}: {{ x.antibiotic_name }} <strong>{{ x.interpretation }}</strong> {{ x.mic_value or '' }}</li>{% endfor %}</ul>
-  <form method="post" action="{{ url_for('lab.add_result', report_id=r.id) }}" class="form">
-    {{ csrf_field() }}
-    <label>Organism <input name="organism" maxlength="100" required></label>
-    <label>Antibiotic <input name="antibiotic_name" list="antibiotics" maxlength="100" required></label>
-    <label>Interpretation <select name="interpretation">{% for i in interpretations %}<option value="{{ i.code }}">{{ i.code }} - {{ i.label }}</option>{% endfor %}</select></label>
-    <label>MIC value <input name="mic_value" maxlength="30"></label>
-    <button class="btn" type="submit">Add result</button>
-  </form>
-</section>
-{% else %}<p>No assigned cases.</p>{% endfor %}
+<div class="lab-layout">
+  <section class="lab-main" aria-labelledby="cases-title">
+    <div class="lab-toolbar">
+      <h2 id="cases-title">Assigned cases</h2>
+      <div class="lab-filters" role="group" aria-label="Filter cases by status">
+        <button type="button" class="chip" data-filter="all" aria-pressed="true">All ({{ cases | length }})</button>
+        <button type="button" class="chip" data-filter="assigned" aria-pressed="false">Awaiting findings ({{ n_awaiting }})</button>
+        <button type="button" class="chip" data-filter="reported" aria-pressed="false">Reported ({{ n_reported }})</button>
+      </div>
+    </div>
+
+    {% for case in cases %}
+    <article class="card case" id="case-{{ case.id }}" data-status="{{ case.status }}">
+      <dl class="case-facts">
+        <div><dt>Sample ID</dt><dd class="case-id">{{ case.sample_id }}</dd></div>
+        <div><dt>Patient ID</dt><dd>{{ case.patient_id }}</dd></div>
+        <div><dt>Specimen</dt><dd>{{ case.specimen_type | capitalize }}</dd></div>
+        <div><dt>Collected</dt><dd>{{ case.collected_on }}</dd></div>
+        <div>
+          <dt>Status</dt>
+          <dd>
+            {% if case.status == 'assigned' %}<span class="badge badge--review">Awaiting findings</span>
+            {% else %}<span class="badge">Reported {{ case.reported_on or '' }}</span>{% endif %}
+          </dd>
+        </div>
+      </dl>
+
+      {% if case.lab_notes %}<p class="case-notes"><strong>Laboratory notes:</strong> {{ case.lab_notes }}</p>{% endif %}
+
+      {% if case.results %}
+      <div class="table-wrap">
+        <table class="table">
+          <caption class="sr-only">Susceptibility results for sample {{ case.sample_id }}</caption>
+          <thead>
+            <tr><th scope="col">Organism</th><th scope="col">Antibiotic</th><th scope="col">Result</th><th scope="col">MIC</th><th scope="col">Source</th></tr>
+          </thead>
+          <tbody>
+            {% for r in case.results %}
+            <tr>
+              <td><em>{{ r.organism }}</em></td>
+              <td>{{ r.antibiotic_name | capitalize }}</td>
+              <td>
+                <span class="res res--{{ r.interpretation }}">{{ r.interpretation }}</span>
+                {% for i in interpretations if i.code == r.interpretation %}<span class="res-label">{{ i.label }}</span>{% endfor %}
+              </td>
+              <td>{{ r.mic_value or '-' }}</td>
+              <td><span class="badge badge--info">{{ r.source | upper }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="muted">No antibiotic results entered yet. Only enter antibiotics that were actually tested.</p>
+      {% endif %}
+
+      <p class="case-correction">
+        {% if case.status == 'reported' %}
+          Saved results are kept as entered and are not overwritten here. A correction has to go through the approved correction process.
+        {% else %}
+          Sample details can still be changed by registering the same sample ID again.
+        {% endif %}
+      </p>
+
+      <details class="result-entry">
+        <summary>Add an antibiotic result</summary>
+        <form class="form result-form" method="post" action="{{ url_for('lab.add_result', report_id=case.id) }}">
+          {{ csrf_field() }}
+          <div class="field">
+            <label for="organism-{{ case.id }}">Organism identified</label>
+            <input id="organism-{{ case.id }}" name="organism" type="text" maxlength="100" required autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="abx-{{ case.id }}">Antibiotic (generic name)</label>
+            <input id="abx-{{ case.id }}" name="antibiotic_name" type="text" maxlength="100" required list="antibiotic-list" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="interp-{{ case.id }}">Result</label>
+            <select id="interp-{{ case.id }}" name="interpretation" required>
+              <option value="">Choose…</option>
+              {% for i in interpretations %}<option value="{{ i.code }}">{{ i.code }} - {{ i.label }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label for="mic-{{ case.id }}">MIC value (optional)</label>
+            <input id="mic-{{ case.id }}" name="mic_value" type="text" maxlength="30" autocomplete="off">
+          </div>
+          <div class="field field--action">
+            <button class="btn" type="submit">Save result</button>
+          </div>
+          <p class="muted form-hint">One antibiotic is saved per submit. Save again to add the next one. The same organism and antibiotic cannot be entered twice.</p>
+        </form>
+      </details>
+    </article>
+    {% else %}
+    <div class="card">
+      <p><strong>No samples are assigned to you yet.</strong></p>
+      <p class="muted">Register a sample from the form on this page and it will appear here.</p>
+    </div>
+    {% endfor %}
+  </section>
+
+  <aside class="lab-side">
+    <section class="card" id="register" aria-labelledby="register-title">
+      <h2 id="register-title">Register a sample</h2>
+      <form class="form" id="report-form" method="post" action="{{ url_for('lab.add_report') }}">
+        {{ csrf_field() }}
+        <div class="field">
+          <label for="patient_id">Patient ID</label>
+          <input id="patient_id" name="patient_id" type="text" maxlength="10" required placeholder="From the requisition, e.g. P001" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="sample_id">Sample ID</label>
+          <input id="sample_id" name="sample_id" type="text" maxlength="50" required autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="specimen_type">Specimen type</label>
+          <select id="specimen_type" name="specimen_type" required>
+            <option value="">Choose…</option>
+            {% for s in specimen_types %}<option value="{{ s }}">{{ s | capitalize }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="collected_on">Collection date</label>
+          <input id="collected_on" name="collected_on" type="date" required>
+        </div>
+        <div class="field">
+          <label for="reported_on">Reporting date (optional)</label>
+          <input id="reported_on" name="reported_on" type="date">
+        </div>
+        <div class="field">
+          <label for="lab_notes">Laboratory notes (optional)</label>
+          <textarea id="lab_notes" name="lab_notes" rows="3" maxlength="2000"></textarea>
+        </div>
+        <button class="btn btn--block" type="submit">Save sample</button>
+        <p class="muted form-hint">Reusing the ID of your own case that is still awaiting findings replaces its details, so fill in every field. A blank field is cleared.</p>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="legend-title">
+      <h2 id="legend-title">Reading S, I and R</h2>
+      <dl class="legend">
+        {% for i in interpretations %}
+        <div><dt><span class="res res--{{ i.code }}">{{ i.code }}</span></dt><dd>{{ i.label }}</dd></div>
+        {% endfor %}
+      </dl>
+      <p class="muted">What "I" means depends on the reporting standard your laboratory follows. A result describes the isolate that was tested. It does not explain how resistance developed.</p>
+    </section>
+  </aside>
+</div>
+
+<datalist id="antibiotic-list">
+  {% for name in antibiotic_names %}<option value="{{ name }}">{% endfor %}
+</datalist>
 {% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='js/lab.js') }}"></script>{% endblock %}
