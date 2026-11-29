@@ -39,7 +39,7 @@ def create_app(test_config=None):
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_SECURE=os.environ.get("SESSION_COOKIE_SECURE") == "1",
-        MAX_CONTENT_LENGTH=64 * 1024,
+        MAX_CONTENT_LENGTH=2 * 1024 * 1024,
         CSRF_ENABLED=True,
     )
     if test_config:
@@ -53,6 +53,7 @@ def create_app(test_config=None):
     app.register_blueprint(patient.bp)
     app.register_blueprint(doctor.bp)
     app.register_blueprint(lab.bp)
+    app.register_blueprint(guard.bp)
 
     # ---------- security and shared template values ----------
 
