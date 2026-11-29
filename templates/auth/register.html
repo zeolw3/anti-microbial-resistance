@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Create a patient account</h1>
+<form method="post" action="{{ url_for('auth.register') }}">
+  {{ csrf_field() }}
+  <label>Name <input type="text" name="name" required maxlength="100" autocomplete="name"></label>
+  <label>Email <input type="email" name="email" required autocomplete="email"></label>
+  <label>Password (at least 10 characters)
+    <input type="password" name="password" required minlength="10" autocomplete="new-password"></label>
+  <label><input type="checkbox" name="consent" required>
+    I have read the <a href="{{ url_for('auth.privacy') }}">privacy notice</a>.</label>
+  <button type="submit">Create account</button>
+</form>
+<p>Doctor and laboratory accounts are created by an administrator.</p>
+{% endblock %}
