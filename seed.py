@@ -5,7 +5,6 @@ duplicates records and never restores a consent that a patient revoked.
 """
 from datetime import date
 
-from app import create_app
 from extensions import db
 from models import (
     AntibioticCourse, Consent, Doctor, LaboratoryUser, LabReport, Patient, PatientNote,
@@ -104,6 +103,8 @@ def seed():
 
 
 if __name__ == "__main__":
+    from app import create_app
+    
     application = create_app()
     with application.app_context():
         seed()
