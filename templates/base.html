@@ -54,5 +54,6 @@
 
   <script src="{{ url_for('static', filename='js/app.js') }}"></script>
   {% block scripts %}{% endblock %}
+  {% if current_user and current_user.role == 'patient' %}<script src="{{ url_for('static', filename='js/scanner.js') }}" defer></script>{% endif %}
 </body>
 </html>
