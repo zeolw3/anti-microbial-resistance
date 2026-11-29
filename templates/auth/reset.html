@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Choose a new password</h1>
+<form method="post" action="{{ url_for('auth.reset', token=token) }}">
+  {{ csrf_field() }}
+  <label>New password (at least 10 characters)
+    <input type="password" name="password" required minlength="10" autocomplete="new-password"></label>
+  <button type="submit">Update password</button>
+</form>
+{% endblock %}
