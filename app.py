@@ -29,8 +29,8 @@ DEV_KEY = "dev-only-not-secret"
 def create_app(test_config=None):
     app = Flask(
         __name__,
-    template_folder="../templates",
-    static_folder="../static",
+    template_folder="templates",
+    static_folder="static",
 )
     app.config.update(
         SECRET_KEY=os.environ.get("SECRET_KEY") or DEV_KEY,
