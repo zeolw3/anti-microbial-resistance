@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Team access - AMR Bridge{% endblock %}
+{% block head_extra %}<link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+  <section class="card auth-card" aria-labelledby="team-title">
+    <h1 id="team-title">Team access</h1>
+    <p class="muted">For the people who built AMR Bridge. Choose a demo account and enter the team key. No password or email is needed.</p>
+
+    <form class="form" method="post" action="{{ url_for('auth.team') }}">
+      {{ csrf_field() }}
+      <fieldset class="role-picker">
+        <legend class="sr-only">Open as</legend>
+        <div class="role-options">
+          {% for value, label, hint in [('patient', 'Patient', 'Demo patient'), ('doctor', 'Doctor', 'Demo doctor'), ('lab', 'Laboratory', 'Demo technician')] %}
+          <label class="role-option">
+            <input type="radio" name="role" value="{{ value }}" {% if request.form.get('role', 'patient') == value %}checked{% endif %}>
+            <span class="role-tile role-tile--{{ value }}">
+              <span class="tile-initial" aria-hidden="true">{{ label[0] }}</span>
+              <span class="tile-name">{{ label }}</span>
+              <span class="tile-hint">{{ hint }}</span>
+            </span>
+          </label>
+          {% endfor %}
+        </div>
+      </fieldset>
+
+      <div class="field">
+        <label for="key">Team key</label>
+        <input id="key" name="key" type="password" maxlength="128" required autocomplete="off">
+      </div>
+      <button class="btn btn--block" type="submit">Open workspace</button>
+    </form>
+  </section>
+</div>
+{% endblock %}
