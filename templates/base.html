@@ -19,12 +19,23 @@
       {% if current_user %}
       <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
       <nav id="site-nav" class="site-nav" aria-label="Main">
+        {% if 'guard.patient_tool' in current_app.view_functions %}
+<a href="{{ url_for('guard.patient_tool') }}"
+   {% if request.blueprint == 'guard' %}aria-current="page"{% endif %}>
+   Steroid check
+</a>
+{% endif %}
         {# Only the signed-in role's own page is linked, so no link can lead to a 403. #}
         {% set own = {'patient': 'patient.dashboard', 'doctor': 'doctor.dashboard', 'lab': 'lab.dashboard'}[current_user.role] %}
         <a href="{{ url_for(own) }}" {% if request.blueprint == current_user.role %}aria-current="page"{% endif %}>{{ current_user.role_label }} workspace</a>
         {% if current_user.role == 'patient' %}
         {% elif current_user.role == 'doctor' %}
-        <a href="{{ url_for('guard.doctor_tool') }}" {% if request.blueprint == 'guard' %}aria-current="page"{% endif %}>Tapering planner</a>
+        {% if 'guard.doctor_tool' in current_app.view_functions %}
+<a href="{{ url_for('guard.doctor_tool') }}"
+   {% if request.blueprint == 'guard' %}aria-current="page"{% endif %}>
+   Tapering planner
+</a>
+{% endif %}
         {% endif %}
         <a href="{{ url_for('index') }}">Choose another account</a>
       </nav>
