@@ -1,4 +1,3 @@
-
 """Doctor routes. Every patient request is checked against consent on the server."""
 from io import BytesIO
 
