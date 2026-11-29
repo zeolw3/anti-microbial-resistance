@@ -1,10 +1,21 @@
 {% extends "base.html" %}
+{% block title %}Choose a new password - AMR Bridge{% endblock %}
+{% block head_extra %}<link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">{% endblock %}
+
 {% block content %}
-<h1>Choose a new password</h1>
-<form method="post" action="{{ url_for('auth.reset', token=token) }}">
-  {{ csrf_field() }}
-  <label>New password (at least 10 characters)
-    <input type="password" name="password" required minlength="10" autocomplete="new-password"></label>
-  <button type="submit">Update password</button>
-</form>
+<div class="auth-wrap">
+  <section class="card auth-card" aria-labelledby="reset-title">
+    <h1 id="reset-title">Choose a new password</h1>
+
+    <form class="form" method="post" action="{{ url_for('auth.reset', token=token) }}">
+      {{ csrf_field() }}
+      <div class="field">
+        <label for="password">New password</label>
+        <input id="password" name="password" type="password" required minlength="10" maxlength="128" autocomplete="new-password" aria-describedby="password-hint">
+        <p class="field-hint" id="password-hint">At least 10 characters.</p>
+      </div>
+      <button class="btn btn--block" type="submit">Update password</button>
+    </form>
+  </section>
+</div>
 {% endblock %}
