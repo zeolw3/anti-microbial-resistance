@@ -1,29 +1,45 @@
 {% extends "base.html" %}
+{% block title %}Choose an account - AMR Bridge{% endblock %}
+{% block head_extra %}<link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}">{% endblock %}
+
 {% block content %}
-<section class="hero">
-  <h1>Connecting antibiotic history, laboratory findings and clinical review</h1>
-  <p>Patients keep their record private and choose what each doctor can see. Every record here is synthetic.</p>
-  {% if not demo_identities[0].people %}
-    <p class="flash flash--error">No demo data yet. Run <code>python seed.py</code>, then reload.</p>
-  {% endif %}
+{% set blurbs = {
+  'patient': 'Record antibiotic courses and notes, and decide which doctor can see what.',
+  'doctor': 'Review the records that patients have chosen to share with you.',
+  'lab': 'Enter findings for the samples assigned to you.'
+} %}
+
+<section class="home-intro">
+  <h1>Who is using AMR Bridge?</h1>
+  <p>Connecting antibiotic history, laboratory findings and clinical review. Patients keep their record private and choose what each doctor can see. Pick an account to continue.</p>
 </section>
 
-<div class="grid">
-  {% set blurbs = {'patient': 'Record courses and notes, and control sharing.',
-                   'doctor': 'Review records that patients have shared.',
-                   'lab': 'Enter findings for assigned samples.'} %}
+<div class="role-grid">
   {% for group in demo_identities %}
-    <section class="card">
-      <h2>{{ group.label }}</h2>
-      <p>{{ blurbs[group.role] }}</p>
+  <section class="card role-card role-card--{{ group.role }}" aria-labelledby="role-{{ group.role }}">
+    <h2 id="role-{{ group.role }}">{{ group.label }}</h2>
+    <p class="muted">{{ blurbs[group.role] }}</p>
+    <ul class="account-list">
       {% for person in group.people %}
+      <li>
         <form method="post" action="{{ url_for('switch_role') }}">
           {{ csrf_field() }}
           <input type="hidden" name="identity" value="{{ group.role }}:{{ person.id }}">
-          <button class="btn btn--block" type="submit">Enter as {{ person.name }} ({{ person.id }})</button>
+          <button class="account" type="submit">
+            <span class="avatar" aria-hidden="true">{{ person.name | replace('Dr. ', '') | first }}</span>
+            <span class="account-text">
+              <span class="account-name">{{ person.name }}</span>
+              <span class="account-id">{{ person.id }}</span>
+            </span>
+            {% if current_user and current_user.id == person.id %}<span class="badge">Signed in</span>{% endif %}
+          </button>
         </form>
+      </li>
       {% endfor %}
-    </section>
+    </ul>
+  </section>
   {% endfor %}
 </div>
+
+<p class="home-note muted">These are demonstration accounts and there are no passwords. Every record is synthetic.</p>
 {% endblock %}
