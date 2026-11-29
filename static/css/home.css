@@ -41,3 +41,5 @@
 .account-id { font-size: .82rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 
 .home-note { margin-top: 1.75rem; font-size: .88rem; }
+
+.landing-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.5rem; }
