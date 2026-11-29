@@ -1,0 +1,220 @@
+/* AMR Bridge site theme. Loaded AFTER app.css, so it restyles the shared
+   classes without editing app.css. Page CSS (lab.css etc.) loads after this. */
+
+:root {
+  --navy: #0e2a3b;
+  --navy-soft: #1b4057;
+  --white: #ffffff;
+  --bg: #f2f5f8;
+  --text: #17232d;
+  --muted: #5a6a77;
+  --teal: #0b6e78;
+  --teal-dark: #085760;
+  --teal-light: #e1f0f1;
+  --green: #2c7a4b;
+  --blue: #1d4f7c;
+  --blue-light: #e5edf5;
+  --red: #a3302b;
+  --border: #d3dce3;
+  --radius: 6px;
+  --font: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-display: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif;
+}
+
+[hidden] { display: none !important; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  line-height: 1.6;
+}
+
+.container { max-width: 1120px; margin-inline: auto; padding-inline: 1.25rem; }
+main.container { padding-block: 2rem 3.5rem; }
+
+/* ---- headings ---- */
+h1, h2, h3 { font-family: var(--font-display); color: var(--navy); line-height: 1.25; letter-spacing: -0.01em; }
+h1 { font-size: clamp(1.7rem, 1.2rem + 1.8vw, 2.35rem); margin: 0 0 .6rem; }
+h2 { font-size: 1.3rem; }
+h3 { font-size: 1.05rem; }
+a { color: var(--teal); }
+a:hover { color: var(--teal-dark); }
+
+/* ---- notice strip ---- */
+.demo-banner {
+  background: #f8f1dc;
+  color: #594911;
+  border-bottom: 1px solid #e7dbb0;
+  font-size: .78rem;
+  line-height: 1.4;
+  padding: .4rem 1.25rem;
+  text-align: center;
+}
+
+/* ---- header ---- */
+.site-header { background: var(--navy); color: #fff; border: 0; }
+.header-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: .95rem; }
+
+.brand {
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: #fff;
+  text-decoration: none;
+  letter-spacing: .01em;
+  display: inline-flex;
+  align-items: center;
+}
+.brand:hover { color: #fff; }
+/* Petri-dish mark: concentric rings */
+.brand-mark {
+  display: inline-block;
+  width: 26px;
+  height: 26px;
+  margin-right: .65rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, #5ad1d6 0 22%, transparent 24%);
+  border: 3px solid #5ad1d6;
+  box-shadow: inset 0 0 0 3px var(--navy), inset 0 0 0 5px #2aa7ae;
+}
+
+.site-nav { background: var(--navy); }
+.site-nav a {
+  color: #c9dce6;
+  text-decoration: none;
+  padding: .45rem .15rem;
+  margin-inline: .65rem;
+  border-bottom: 2px solid transparent;
+  font-weight: 500;
+}
+.site-nav a:hover { color: #fff; }
+.site-nav a[aria-current="page"] { color: #fff; border-bottom-color: #5ad1d6; }
+
+.nav-toggle {
+  background: transparent;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, .4);
+  border-radius: var(--radius);
+  padding: .4rem .85rem;
+  font: inherit;
+}
+
+/* ---- role bar ---- */
+.role-bar { background: #fff; border-bottom: 1px solid var(--border); color: var(--text); }
+.role-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .6rem 1rem;
+  padding-block: .6rem;
+  font-size: .9rem;
+}
+.role-form { display: flex; align-items: center; gap: .55rem; flex-wrap: wrap; }
+.role-form label { color: var(--muted); font-size: .85rem; font-weight: 500; }
+.role-form select { min-width: 13rem; max-width: 100%; }
+
+/* ---- cards ---- */
+.card {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--teal);
+  border-radius: var(--radius);
+  box-shadow: 0 1px 3px rgba(14, 42, 59, .06);
+  padding: 1.4rem 1.5rem;
+}
+.card > h2:first-child { margin-top: 0; }
+
+/* ---- buttons ---- */
+.btn {
+  background: var(--teal);
+  color: #fff;
+  border: 1px solid var(--teal);
+  border-radius: var(--radius);
+  padding: .55rem 1.15rem;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease;
+}
+.btn:hover { background: var(--teal-dark); border-color: var(--teal-dark); color: #fff; }
+.btn--secondary { background: #fff; color: var(--teal); }
+.btn--secondary:hover { background: var(--teal-light); color: var(--teal-dark); }
+.btn:focus-visible, a:focus-visible, select:focus-visible, summary:focus-visible {
+  outline: 3px solid #5ad1d6;
+  outline-offset: 2px;
+}
+
+/* ---- form controls ---- */
+input:not([type="checkbox"]):not([type="radio"]), select, textarea {
+  border: 1px solid #b4c1cb;
+  border-radius: var(--radius);
+  background: #fff;
+  color: var(--text);
+  font: inherit;
+  padding: .5rem .7rem;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: var(--teal);
+  outline: 3px solid rgba(11, 110, 120, .2);
+  outline-offset: 0;
+}
+label { font-weight: 600; font-size: .9rem; }
+.form label { display: block; margin-bottom: .3rem; }
+
+/* ---- tables ---- */
+.table-wrap { overflow-x: auto; }
+.table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.table th {
+  background: #edf2f6;
+  color: var(--navy);
+  text-align: left;
+  font-weight: 600;
+  font-size: .82rem;
+  padding: .6rem .75rem;
+  border-bottom: 2px solid var(--border);
+  white-space: nowrap;
+}
+.table td { padding: .65rem .75rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+.table tbody tr:last-child td { border-bottom: 0; }
+
+/* ---- badges and flashes ---- */
+.badge {
+  display: inline-block;
+  padding: .15rem .65rem;
+  border-radius: 999px;
+  font-size: .78rem;
+  font-weight: 600;
+  background: var(--teal-light);
+  color: var(--teal-dark);
+}
+.badge--review { background: #faecc8; color: #744800; }
+.badge--info { background: var(--blue-light); color: var(--blue); }
+.muted { color: var(--muted); }
+
+.flash {
+  border: 1px solid;
+  border-left-width: 5px;
+  border-radius: var(--radius);
+  padding: .8rem 1rem;
+  margin-bottom: 1.25rem;
+  background: #fff;
+}
+.flash--success { border-color: #9fcdb1; background: #edf7f0; color: #1d5a37; }
+.flash--error { border-color: #e1aaa7; background: #fbeeed; color: #7d211d; }
+
+/* ---- footer ---- */
+.site-footer {
+  background: var(--navy);
+  color: #a9bfcb;
+  font-size: .85rem;
+  padding: 1.6rem 0;
+  margin-top: 3rem;
+}
+.site-footer strong { color: #fff; font-family: var(--font-display); }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
