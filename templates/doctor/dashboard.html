@@ -1,13 +1,64 @@
 {% extends "base.html" %}
-{# PLACEHOLDER owned by the doctor dashboard developer. See API_CONTRACT.md. #}
 {% block title %}Doctor - AMR Bridge{% endblock %}
+{% block head_extra %}<link rel="stylesheet" href="{{ url_for('static', filename='css/doctor.css') }}">{% endblock %}
 {% block content %}
-<h1>{{ doctor.name }} <small>{{ doctor.id }}</small></h1>
+<section class="hero">
+  <h1>{{ doctor.name }} <small>{{ doctor.specialty or "Doctor" }}</small></h1>
+  <p class="muted">You only see patients who have chosen to share records with you. A patient can withdraw any category at any time, and the change applies from your next page load.</p>
+</section>
+
+<section class="card" aria-labelledby="shared-heading">
+  <div class="inline-row">
+    <h2 id="shared-heading">Patients sharing with you ({{ shared_patients|length }})</h2>
+    {% if shared_patients|length > 3 %}
+    <label class="doc-filter">
+      <span class="muted">Filter by name or ID</span>
+      <input type="search" id="patient-filter" maxlength="100" autocomplete="off">
+    </label>
+    {% endif %}
+  </div>
+
+  {% if shared_patients %}
+  <div class="table-wrap">
+    <table class="table" id="patient-table">
+      <thead>
+        <tr>
+          <th scope="col">Patient</th>
+          <th scope="col">ID</th>
+          <th scope="col">Shared with you</th>
+          <th scope="col"><span class="visually-hidden">Open</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in shared_patients %}
+        <tr data-search="{{ (item.patient.name ~ ' ' ~ item.patient.id)|lower }}">
+          <td><a href="{{ url_for('doctor.patient_detail', patient_id=item.patient.id) }}">{{ item.patient.name }}</a></td>
+          <td>{{ item.patient.id }}</td>
+          <td>
+            {% for label in item.category_labels %}<span class="badge">{{ label }}</span> {% endfor %}
+          </td>
+          <td><a class="btn" href="{{ url_for('doctor.patient_detail', patient_id=item.patient.id) }}">Open record</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="muted" id="filter-empty" hidden>No patients match that search.</p>
+  {% else %}
+  <div class="empty-state">
+    <p><strong>No patients have shared records with you yet.</strong></p>
+    <p class="muted">When a patient grants you access, they will appear here. Nothing is visible until they do.</p>
+  </div>
+  {% endif %}
+</section>
+
 <section class="card">
-  <h2>Patients who shared with you</h2>
-  {% for item in shared_patients %}
-    <p><a href="{{ url_for('doctor.patient_detail', patient_id=item.patient.id) }}">{{ item.patient.name }} ({{ item.patient.id }})</a>
-       - {{ item.category_labels | join(', ') }}</p>
-  {% else %}<p>No patient has shared records with you.</p>{% endfor %}
+  <h2>What you can do</h2>
+  <ul class="plain-list">
+    <li>Review only the categories each patient has shared.</li>
+    <li>Write private clinical notes. Only you can read them, and only while a consent is active.</li>
+    <li>Download a PDF containing the shared sections and your own notes.</li>
+  </ul>
 </section>
 {% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/doctor.js') }}"></script>{% endblock %}
