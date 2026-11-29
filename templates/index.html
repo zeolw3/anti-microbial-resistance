@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Choose an account - AMR Bridge{% endblock %}
+{% block title %}{{ 'Choose an account' if demo_mode else 'Welcome' }} - AMR Bridge{% endblock %}
 {% block head_extra %}<link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}">{% endblock %}
 
 {% block content %}
@@ -9,6 +9,7 @@
   'lab': 'Enter findings for the samples assigned to you.'
 } %}
 
+{% if demo_mode %}
 <section class="home-intro">
   <h1>Who is using AMR Bridge?</h1>
   <p>Connecting antibiotic history, laboratory findings and clinical review. Patients keep their record private and choose what each doctor can see. Pick an account to continue.</p>
@@ -42,4 +43,28 @@
 </div>
 
 <p class="home-note muted">These are demonstration accounts and there are no passwords. Every record is synthetic.</p>
+
+{% else %}
+<section class="home-intro">
+  <h1>Antibiotic history, laboratory findings and clinical review in one place</h1>
+  <p>AMR Bridge helps patients keep their antibiotic record, lets laboratories report susceptibility results, and gives doctors a consent-controlled view. Patients decide what each doctor can see.</p>
+  <div class="landing-actions">
+    {% if current_user %}
+      <a class="btn" href="{{ url_for(current_user.role ~ '.dashboard') }}">Open your workspace</a>
+    {% else %}
+      <a class="btn" href="{{ url_for('auth.login') }}">Log in</a>
+      <a class="btn btn--secondary" href="{{ url_for('auth.register') }}">Register</a>
+    {% endif %}
+  </div>
+</section>
+
+<div class="role-grid">
+  {% for role, label in [('patient', 'Patients'), ('doctor', 'Doctors'), ('lab', 'Laboratory technicians')] %}
+  <section class="card role-card role-card--{{ role }}" aria-labelledby="role-{{ role }}">
+    <h2 id="role-{{ role }}">{{ label }}</h2>
+    <p class="muted">{{ blurbs[role] }}</p>
+  </section>
+  {% endfor %}
+</div>
+{% endif %}
 {% endblock %}
