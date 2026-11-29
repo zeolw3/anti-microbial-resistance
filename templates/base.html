@@ -23,7 +23,6 @@
         {% set own = {'patient': 'patient.dashboard', 'doctor': 'doctor.dashboard', 'lab': 'lab.dashboard'}[current_user.role] %}
         <a href="{{ url_for(own) }}" {% if request.blueprint == current_user.role %}aria-current="page"{% endif %}>{{ current_user.role_label }} workspace</a>
         {% if current_user.role == 'patient' %}
-        <a href="{{ url_for('guard.patient_tool') }}" {% if request.blueprint == 'guard' %}aria-current="page"{% endif %}>Steroid check</a>
         {% elif current_user.role == 'doctor' %}
         <a href="{{ url_for('guard.doctor_tool') }}" {% if request.blueprint == 'guard' %}aria-current="page"{% endif %}>Tapering planner</a>
         {% endif %}
