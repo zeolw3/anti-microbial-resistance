@@ -1,1 +1,36 @@
+{% extends "base.html" %}
+{# PLACEHOLDER owned by the lab dashboard developer. See API_CONTRACT.md. #}
+{% block title %}Laboratory - AMR Bridge{% endblock %}
+{% block content %}
+<h1>{{ technician.name }} <small>{{ technician.id }}</small></h1>
+<datalist id="antibiotics">{% for n in antibiotic_names %}<option value="{{ n }}">{% endfor %}</datalist>
 
+<section class="card"><h2>Register or update a sample</h2>
+  <form method="post" action="{{ url_for('lab.add_report') }}" class="form">
+    {{ csrf_field() }}
+    <label>Patient ID <input name="patient_id" maxlength="10" required></label>
+    <label>Sample ID <input name="sample_id" maxlength="50" required></label>
+    <label>Specimen type <select name="specimen_type">{% for s in specimen_types %}<option value="{{ s }}">{{ s }}</option>{% endfor %}</select></label>
+    <label>Collected on <input type="date" name="collected_on" required></label>
+    <label>Reported on <input type="date" name="reported_on"></label>
+    <label>Laboratory notes <textarea name="lab_notes" maxlength="2000"></textarea></label>
+    <button class="btn" type="submit">Save report</button>
+  </form>
+</section>
+
+{% for r in cases %}
+<section class="card">
+  <h2>{{ r.sample_id }} <span class="badge">{{ r.status }}</span></h2>
+  <p>Patient {{ r.patient_id }} - {{ r.specimen_type }}, collected {{ r.collected_on }}</p>
+  <ul>{% for x in r.results %}<li>{{ x.organism }}: {{ x.antibiotic_name }} <strong>{{ x.interpretation }}</strong> {{ x.mic_value or '' }}</li>{% endfor %}</ul>
+  <form method="post" action="{{ url_for('lab.add_result', report_id=r.id) }}" class="form">
+    {{ csrf_field() }}
+    <label>Organism <input name="organism" maxlength="100" required></label>
+    <label>Antibiotic <input name="antibiotic_name" list="antibiotics" maxlength="100" required></label>
+    <label>Interpretation <select name="interpretation">{% for i in interpretations %}<option value="{{ i.code }}">{{ i.code }} - {{ i.label }}</option>{% endfor %}</select></label>
+    <label>MIC value <input name="mic_value" maxlength="30"></label>
+    <button class="btn" type="submit">Add result</button>
+  </form>
+</section>
+{% else %}<p>No assigned cases.</p>{% endfor %}
+{% endblock %}
