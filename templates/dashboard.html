@@ -1,0 +1,233 @@
+{# Laboratory technician dashboard. Shows sample and laboratory data only. #}
+{% extends "base.html" %}
+{% block title %}Laboratory - AMR Bridge{% endblock %}
+{% block head_extra %}<link rel="stylesheet" href="{{ url_for('static', filename='css/lab.css') }}">{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/lab.js') }}"></script>{% endblock %}
+
+{% set meaning = {
+  'S': 'Susceptible',
+  'I': 'Intermediate or susceptible with increased exposure (depends on the reporting standard)',
+  'R': 'Resistant'
+} %}
+{% set status_label = {'assigned': 'Awaiting findings', 'reported': 'Reported'} %}
+
+{# One tested-antibiotic row. Field names match lab.add_result. #}
+{% macro result_row(with_comment, required) %}
+<div class="lab-row" data-row>
+  <label>Generic antibiotic name
+    <input name="antibiotic_name" list="lab-antibiotics" maxlength="100" autocomplete="off" {% if required %}required{% endif %}>
+  </label>
+  <label>Result
+    <select name="interpretation" {% if required %}required{% endif %}>
+      <option value="">Select S, I or R</option>
+      {% for i in interpretations %}<option value="{{ i.code }}">{{ i.code }} - {{ 'Susceptible' if i.code == 'S' else 'Resistant' if i.code == 'R' else 'Intermediate / increased exposure' }}</option>{% endfor %}
+    </select>
+  </label>
+  {% if with_comment %}
+  <label>Comment (optional)
+    <input name="comment" maxlength="200" autocomplete="off">
+  </label>
+  {% endif %}
+  <button type="button" class="btn btn--secondary lab-remove" data-remove hidden>Remove</button>
+</div>
+{% endmacro %}
+
+{# The standard and version are stored as the first two lines of lab_notes. #}
+{% macro standard_of(report) -%}
+  {%- set lines = (report.lab_notes or '').splitlines() -%}
+  {%- if lines|length > 1 and lines[0].startswith('Testing standard: ') and lines[1].startswith('Standard version: ') -%}
+    {{ lines[0][18:] }}, version {{ lines[1][18:] }}
+  {%- else -%}Not recorded{%- endif -%}
+{%- endmacro %}
+
+{% block content %}
+{% set open_cases = cases | selectattr('status', 'equalto', 'assigned') | list %}
+{% set reports = cases | selectattr('status', 'equalto', 'reported') | list %}
+
+<div class="lab">
+  <header class="lab-hero">
+    <div>
+      <p class="lab-eyebrow">Clinical microbiology</p>
+      <h1>Laboratory bench</h1>
+      <p>{{ technician.name }} &middot; {{ technician.id }}</p>
+    </div>
+    <dl class="lab-stats">
+      <div><dt>Awaiting findings</dt><dd>{{ open_cases|length }}</dd></div>
+      <div><dt>Reported</dt><dd>{{ reports|length }}</dd></div>
+    </dl>
+  </header>
+
+  <div id="lab-status" class="lab-status" role="status" aria-live="polite" tabindex="-1" hidden></div>
+
+  <datalist id="lab-antibiotics">{% for n in antibiotic_names %}<option value="{{ n }}">{% endfor %}</datalist>
+
+  <section class="card" aria-labelledby="cases-title">
+    <h2 id="cases-title">Assigned sample cases</h2>
+    {% if cases %}
+    <table class="table lab-table">
+      <thead><tr><th>Case ID</th><th>Specimen type</th><th>Collected</th><th>Laboratory status</th><th><span class="lab-sr">Action</span></th></tr></thead>
+      <tbody>
+      {% for r in cases %}
+        <tr data-sample="{{ r.sample_id }}" data-result-url="{{ url_for('lab.add_result', report_id=r.id) }}">
+          <td data-label="Case ID"><strong>{{ r.sample_id }}</strong></td>
+          <td data-label="Specimen type">{{ r.specimen_type|capitalize }}</td>
+          <td data-label="Collected">{{ r.collected_on }}</td>
+          <td data-label="Laboratory status"><span class="lab-pill lab-pill--{{ r.status }}">{{ status_label[r.status] }}</span></td>
+          <td data-label="Action">
+            {% if r.status == 'assigned' %}
+              <button type="button" class="btn" data-complete hidden
+                data-patient="{{ r.patient_id }}" data-case="{{ r.sample_id }}"
+                data-specimen="{{ r.specimen_type }}" data-collected="{{ r.collected_on }}"
+                data-notes="{{ r.lab_notes or '' }}">Complete report</button>
+            {% else %}
+              <a href="#report-{{ r.id }}">View report</a>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<p class="muted">No assigned cases.</p>{% endif %}
+  </section>
+
+  <section class="card" aria-labelledby="form-title">
+    <h2 id="form-title">Create laboratory report</h2>
+    <p class="muted">To finish an open case, choose <em>Complete report</em> above. A new case ID registers a new sample assigned to you.</p>
+    <noscript><p class="flash flash--error">JavaScript is off. This form can only register a case with specimen, dates and notes. Enable JavaScript to record organism, testing standard and antibiotic results together.</p></noscript>
+
+    <form id="lab-report-form" method="post" action="{{ url_for('lab.add_report') }}">
+      {{ csrf_field() }}
+      <fieldset class="lab-set">
+        <legend>1. Case and specimen</legend>
+        <div class="form">
+          <label>Patient ID <input name="patient_id" maxlength="10" placeholder="From requisition" autocomplete="off" required></label>
+          <label>Case ID (sample ID) <input name="sample_id" maxlength="50" autocomplete="off" required></label>
+          <label>Specimen type
+            <select name="specimen_type" required>
+              <option value="">Select specimen</option>
+              {% for s in specimen_types %}<option value="{{ s }}">{{ s|capitalize }}</option>{% endfor %}
+            </select>
+          </label>
+          <label>Sample collection date <input type="date" name="collected_on" required></label>
+          <label>Reporting date <input type="date" name="reported_on"></label>
+        </div>
+        <p class="muted">Leave the reporting date empty, with no results, to keep the case open.</p>
+      </fieldset>
+
+      {# Disabled until lab.js runs, so these values are never silently dropped. #}
+      <fieldset class="lab-set" data-js-only disabled hidden>
+        <legend>2. Identification and method</legend>
+        <div class="form">
+          <label>Organism identified <input name="organism" maxlength="100" autocomplete="off" placeholder="As identified by the laboratory"></label>
+          <label>Testing standard
+            <select name="testing_standard">
+              <option value="">Select standard</option>
+              <option>CLSI</option>
+              <option>EUCAST</option>
+              <option value="Other">Other (name it in notes)</option>
+            </select>
+          </label>
+          <label>Standard version <input name="standard_version" maxlength="50" autocomplete="off" placeholder="Edition or version used"></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="lab-set" data-js-only disabled hidden>
+        <legend>3. Antibiotic susceptibility results</legend>
+        <p class="muted">Add only antibiotics that were actually tested. One organism per submission.</p>
+        <div data-rows>{{ result_row(true, false) }}</div>
+        <button type="button" class="btn btn--secondary" data-add-row>+ Add another antibiotic</button>
+      </fieldset>
+
+      <fieldset class="lab-set">
+        <legend>Laboratory notes</legend>
+        <div class="form"><label class="lab-wide">Notes (optional) <textarea name="lab_notes" rows="3" maxlength="2000"></textarea></label></div>
+        <p class="muted">Standard, version and antibiotic comments are saved inside these notes (2000 characters in total). Patients and consented doctors can read them.</p>
+      </fieldset>
+
+      <button class="btn" type="submit">Save laboratory report</button>
+    </form>
+  </section>
+
+  <section class="card" aria-labelledby="key-title">
+    <h2 id="key-title">Interpretation key</h2>
+    <dl class="lab-key">
+      {% for code in ['S', 'I', 'R'] %}
+        <div><dt><span class="lab-sir lab-sir--{{ code }}">{{ code }}</span></dt><dd>{{ meaning[code] }}</dd></div>
+      {% endfor %}
+    </dl>
+    <p class="muted">A result records what was observed for this isolate. It does not indicate why resistance developed.</p>
+  </section>
+
+  {# Open cases: native fallback so results can be saved without JavaScript. #}
+  <noscript>
+    {% for r in open_cases %}
+      <section class="card">
+        <h2>Add one result to {{ r.sample_id }}</h2>
+        <p class="muted">Testing standard: {{ standard_of(r) }}. Record it in the case notes before adding results.</p>
+        <form method="post" action="{{ url_for('lab.add_result', report_id=r.id) }}">
+          {{ csrf_field() }}
+          <div class="form"><label>Organism identified <input name="organism" maxlength="100" required></label></div>
+          {{ result_row(false, true) }}
+          <button class="btn" type="submit">Save result</button>
+        </form>
+      </section>
+    {% endfor %}
+  </noscript>
+
+  <section aria-labelledby="reports-title">
+    <h2 id="reports-title">Previous reports</h2>
+    <div class="lab-notice">
+      <strong>Corrections:</strong> submitted results are read-only and are never overwritten here.
+      If something is wrong, do not enter a replacement. Report the case ID to the backend lead:
+      an approved correction workflow is not yet available in this system.
+    </div>
+
+    {% for r in reports %}
+    <article class="card lab-report" id="report-{{ r.id }}">
+      <div class="lab-report-head">
+        <h3>Case {{ r.sample_id }}</h3>
+        <span class="lab-tag">LAB-ENTERED</span>
+        <span class="lab-pill lab-pill--reported">Reported</span>
+      </div>
+      <dl class="lab-meta">
+        <div><dt>Specimen</dt><dd>{{ r.specimen_type|capitalize }}</dd></div>
+        <div><dt>Collected</dt><dd>{{ r.collected_on }}</dd></div>
+        <div><dt>Report date</dt><dd>{{ r.reported_on or 'Not recorded' }}</dd></div>
+        <div><dt>Organism</dt><dd>{{ r.results|map(attribute='organism')|unique|join('; ') or 'Not recorded' }}</dd></div>
+        <div><dt>Testing standard and version</dt><dd>{{ standard_of(r) }}</dd></div>
+      </dl>
+
+      {% if r.results %}
+      <table class="table lab-table">
+        <thead><tr><th>Organism</th><th>Antibiotic tested</th><th>Result</th><th>Source</th></tr></thead>
+        <tbody>
+        {% for x in r.results %}
+          <tr>
+            <td data-label="Organism"><em>{{ x.organism }}</em></td>
+            <td data-label="Antibiotic tested"><span>{{ x.antibiotic_name }}{% if x.mic_value %} <span class="muted">(MIC {{ x.mic_value }})</span>{% endif %}</span></td>
+            <td data-label="Result"><span><span class="lab-sir lab-sir--{{ x.interpretation }}" title="{{ meaning[x.interpretation] }}">{{ x.interpretation }}</span> {{ 'Susceptible' if x.interpretation == 'S' else 'Resistant' if x.interpretation == 'R' else 'Intermediate / increased exposure' }}</span></td>
+            <td data-label="Source"><span class="lab-tag">{{ x.source|upper }}</span></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}<p class="muted">No susceptibility results recorded.</p>{% endif %}
+
+      {% if r.lab_notes %}<h4>Laboratory notes and comments</h4><p class="lab-notes">{{ r.lab_notes }}</p>{% endif %}
+
+      <details>
+        <summary>Add a further tested antibiotic</summary>
+        <p class="muted">This only adds new results; existing ones cannot be changed. Check each entry carefully. Comments cannot be added after a report is submitted. Recorded standard: {{ standard_of(r) }}.</p>
+        <form method="post" action="{{ url_for('lab.add_result', report_id=r.id) }}" data-append data-case="{{ r.sample_id }}">
+          {{ csrf_field() }}
+          <div class="form"><label>Organism identified <input name="organism" maxlength="100" autocomplete="off" required></label></div>
+          <div data-rows>{{ result_row(false, true) }}</div>
+          <button type="button" class="btn btn--secondary" data-add-row hidden>+ Add another antibiotic</button>
+          <button class="btn" type="submit">Add to report</button>
+        </form>
+      </details>
+    </article>
+    {% else %}<p class="muted">No reports submitted yet.</p>{% endfor %}
+  </section>
+</div>
+{% endblock %}
