@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{# PLACEHOLDER owned by the doctor dashboard developer. A section is none when NOT shared. #}
+{% block title %}{{ patient.id }} - AMR Bridge{% endblock %}
+{% block content %}
+<h1>{{ patient.name }} <small>{{ patient.id }}</small></h1>
+<p><a class="btn" href="{{ url_for('doctor.download_report', patient_id=patient.id) }}">Download PDF report</a></p>
+
+<section class="card"><h2>Pattern analysis</h2>
+  {% if patterns is none %}<p class="muted">Not shared.</p>{% else %}
+    {% for f in patterns.flags %}<p><span class="badge badge--{{ f.severity }}">{{ f.severity }}</span> {{ f.title }}: {{ f.message }}</p>{% else %}<p>No flags.</p>{% endfor %}
+    <p class="muted">{{ patterns.note }}</p>
+  {% endif %}
+  {% if exposure_matches is not none %}
+    <h3>Exposure and lab matches</h3>
+    <ul>{% for m in exposure_matches.matches %}<li>{{ m.antibiotic_name }}: {{ m.organism }} reported {{ m.interpretation }}</li>{% else %}<li>None.</li>{% endfor %}</ul>
+    <p class="muted">{{ exposure_matches.disclaimer }}</p>
+  {% endif %}
+</section>
+
+<section class="card"><h2>Antibiotic history</h2>
+  {% if courses is none %}<p class="muted">Not shared.</p>{% else %}
+    <ul>{% for c in courses %}<li>{{ c.start_date }} - {{ c.antibiotic_name }} ({{ c.aware_category }}, {{ c.source }})</li>{% else %}<li>None.</li>{% endfor %}</ul>
+  {% endif %}
+</section>
+
+<section class="card"><h2>Patient notes</h2>
+  {% if notes is none %}<p class="muted">Not shared.</p>{% else %}
+    {% for n in notes %}<p>{{ n.note_date }} - {{ n.note_text }}</p>{% else %}<p>None.</p>{% endfor %}
+  {% endif %}
+</section>
+
+<section class="card"><h2>Laboratory reports</h2>
+  {% if lab_reports is none %}<p class="muted">Not shared.</p>{% else %}
+    {% for r in lab_reports %}<h3>{{ r.sample_id }} - {{ r.collected_on }}</h3>
+      <ul>{% for x in r.results %}<li>{{ x.organism }}: {{ x.antibiotic_name }} {{ x.interpretation }} ({{ x.source }})</li>{% endfor %}</ul>
+    {% else %}<p>None.</p>{% endfor %}
+  {% endif %}
+</section>
+
+<section class="card"><h2>My clinical notes</h2>
+  {% for n in clinical_notes %}<p>{{ n.created_at }} - {{ n.note_text }}</p>{% else %}<p>None.</p>{% endfor %}
+  <form method="post" action="{{ url_for('doctor.add_clinical_note', patient_id=patient.id) }}" class="form">
+    {{ csrf_field() }}
+    <label>New note <textarea name="note_text" maxlength="4000" required></textarea></label>
+    <button class="btn" type="submit">Save note</button>
+  </form>
+</section>
+{% endblock %}
