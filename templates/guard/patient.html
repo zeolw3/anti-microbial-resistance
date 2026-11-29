@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Steroid and antifungal check - AMR Bridge{% endblock %}
+{% block head_extra %}<link rel="stylesheet" href="{{ url_for('static', filename='css/guard.css') }}">{% endblock %}
+
+{% block content %}
+<header class="guard-head">
+  <h1>Steroid and antifungal check</h1>
+  <p class="muted">Check a skin cream or tablet before you use it. Name the product, describe your symptoms, or upload a photo of the tube or strip. Steroid creams sold as "antifungals" are a major reason fungal infections come back and resist treatment.</p>
+</header>
+
+<div class="guard-layout">
+  <section class="card" aria-labelledby="check-title">
+    <h2 id="check-title">Your details</h2>
+    <form class="form" id="guard-form" method="post" action="{{ url_for('guard.patient_tool') }}" enctype="multipart/form-data">
+      {{ csrf_field() }}
+      <div class="field">
+        <label for="age_group">Age group</label>
+        <select id="age_group" name="age_group" required>
+          {% for group in age_groups %}<option value="{{ group }}" {% if values.age_group == group %}selected{% endif %}>{{ group }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="palm_areas">Affected skin, in palm-sized areas</label>
+        <input id="palm_areas" name="palm_areas" type="number" min="1" max="10" value="{{ values.palm_areas }}" required>
+      </div>
+      <div class="field">
+        <label for="question">Product name or symptoms</label>
+        <textarea id="question" name="question" rows="4" maxlength="1000" placeholder="e.g. Can I use Panderm++ on a groin rash? or Itchy red ring on my arm.">{{ values.question }}</textarea>
+      </div>
+      <div class="field">
+        <label for="photo">Photo of the tube or strip (optional)</label>
+        <input id="photo" name="image" type="file" accept="image/jpeg,image/png">
+        <img id="photo-preview" class="photo-preview" alt="Preview of the selected photo" hidden>
+      </div>
+      <button class="btn btn--block" type="submit" id="guard-submit">Check this product</button>
+    </form>
+  </section>
+
+  <div class="guard-results" aria-live="polite">
+    {% if not result %}
+      <section class="card">
+        <h2>What you will get</h2>
+        <p class="muted">A steroid warning if the product contains one, the amount to apply for your age group, food guidance, and a plain-language explanation.</p>
+      </section>
+    {% else %}
+      {% for notice in result.notices %}<div class="flash flash--error" role="alert">{{ notice }}</div>{% endfor %}
+
+      {% set steroid_products = result.scan.products | selectattr('contains_steroid') | list %}
+      {% if result.scan.has_steroid %}
+      <section class="alert alert--red" role="alert">
+        <h2>Steroid warning</h2>
+        <p>Steroids hide redness for a few days while the fungus spreads deeper. Over time they thin the skin and, with heavy use, can cause Cushing's syndrome (moon face and rapid weight gain). Do not stop a long-used steroid abruptly. Speak to a doctor about tapering.</p>
+        {% for p in steroid_products %}
+        <div class="product">
+          <h3>{{ p.brand_name }}</h3>
+          <p>{{ p.clinical_warning }}</p>
+          <dl>
+            <div><dt>Contains</dt><dd>{{ p.active_ingredients | join(', ') }}</dd></div>
+            <div><dt>Strength</dt><dd>{{ p.steroid_potency }}</dd></div>
+            <div><dt>Dose rule</dt><dd>{{ p.ftu_dosage_rule }}</dd></div>
+            <div><dt>What to do</dt><dd>{{ p.timing_and_course }}</dd></div>
+          </dl>
+        </div>
+        {% endfor %}
+        {% if result.scan.steroid_ingredients and not steroid_products %}
+        <p>Your text mentions {{ result.scan.steroid_ingredients | join(', ') }}, which {{ 'is a steroid' if result.scan.steroid_ingredients | length == 1 else 'are steroids' }}.</p>
+        {% endif %}
+      </section>
+      {% endif %}
+
+      {% for p in result.scan.products if not p.contains_steroid %}
+      <section class="card product product--{{ p.risk_flag }}">
+        <h2>{{ p.brand_name }}</h2>
+        <span class="badge {% if p.risk_flag != 'GREEN_SAFE' %}badge--review{% endif %}">{{ 'Steroid-free' if p.risk_flag == 'GREEN_SAFE' else 'Check before use' }}</span>
+        <p>{{ p.clinical_warning }}</p>
+        <dl>
+          <div><dt>Contains</dt><dd>{{ p.active_ingredients | join(', ') }}</dd></div>
+          <div><dt>How much</dt><dd>{{ p.ftu_dosage_rule }}</dd></div>
+          <div><dt>How long</dt><dd>{{ p.timing_and_course }}</dd></div>
+          <div><dt>Food and cautions</dt><dd>{{ p.food_and_drug_cautions }}</dd></div>
+        </dl>
+      </section>
+      {% endfor %}
+
+      {% if not result.scan.products and not result.scan.has_steroid %}
+      <section class="card">
+        <h2>No known product matched</h2>
+        <p class="muted">That does not mean the product is safe. Read the ingredient list on the pack. Clobetasol, betamethasone, beclomethasone and mometasone are steroids and should not be used on a fungal rash.</p>
+      </section>
+      {% endif %}
+
+      <section class="card">
+        <h2>Amount to apply</h2>
+        <p><strong>{{ result.dose.text }}</strong></p>
+        <p class="muted">{{ result.dose.note }}</p>
+      </section>
+
+      <section class="card">
+        <h2>For your age group: {{ values.age_group }}</h2>
+        <dl class="plain">
+          <div><dt>Dosing</dt><dd>{{ result.age.dosage_rule }}</dd></div>
+          <div><dt>Foods that help</dt><dd>{{ result.age.foods_to_eat }}</dd></div>
+          <div><dt>Foods to avoid</dt><dd>{{ result.age.foods_to_avoid }}</dd></div>
+        </dl>
+      </section>
+
+      {% if result.answer %}
+      <section class="card">
+        <h2>AI explanation</h2>
+        <p class="ai-text">{{ result.answer }}</p>
+      </section>
+      {% endif %}
+
+      <p class="muted guard-disclaimer">{{ result.disclaimer }}</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='js/guard.js') }}"></script>{% endblock %}
