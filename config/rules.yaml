@@ -1,1 +1,71 @@
+# AMR Bridge pattern rules. Restart the app after editing.
+# These are DEMONSTRATION thresholds for review prompts, not clinical guidance.
 
+rules:
+  frequent_courses:          # N or more courses starting within a window
+    enabled: true
+    min_courses: 3
+    window_days: 90          # last start date minus first start date <= window_days
+
+  prescription_gap:          # course started long after its prescription date
+    enabled: true
+    max_gap_days: 14         # flagged when the gap is GREATER than this
+
+  watch_reserve:             # N or more Watch/Reserve courses within a window
+    enabled: true
+    min_courses: 3
+    window_days: 365
+    categories: [Watch, Reserve]
+
+  missing_prescription:      # informational only
+    enabled: true
+
+matching:
+  # Lab interpretations that are listed beside a recorded exposure.
+  interpretations: [R]
+
+# Alternative spellings -> the generic name stored in the database.
+aliases:
+  co-amoxiclav: amoxicillin-clavulanate
+  amoxycillin: amoxicillin
+  cotrimoxazole: trimethoprim-sulfamethoxazole
+  co-trimoxazole: trimethoprim-sulfamethoxazole
+  cephalexin: cefalexin
+
+# WHO AWaRe category by generic name (demonstration subset).
+# Verify against the current WHO list before any real use:
+# https://www.who.int/publications/i/item/B09489
+# A name that is not listed is "Unclassified" and is not counted as Watch/Reserve.
+aware:
+  Access:
+    - amoxicillin
+    - amoxicillin-clavulanate
+    - ampicillin
+    - cefalexin
+    - cefazolin
+    - clindamycin
+    - cloxacillin
+    - doxycycline
+    - gentamicin
+    - metronidazole
+    - nitrofurantoin
+    - trimethoprim-sulfamethoxazole
+  Watch:
+    - azithromycin
+    - cefixime
+    - cefpodoxime
+    - ceftriaxone
+    - cefuroxime
+    - ciprofloxacin
+    - clarithromycin
+    - levofloxacin
+    - meropenem
+    - norfloxacin
+    - ofloxacin
+    - piperacillin-tazobactam
+    - vancomycin
+  Reserve:
+    - ceftazidime-avibactam
+    - colistin
+    - linezolid
+    - tigecycline
