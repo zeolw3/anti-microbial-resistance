@@ -15,3 +15,8 @@ document.addEventListener("submit", (event) => {
   const message = event.target.dataset.confirm;
   if (message && !window.confirm(message)) event.preventDefault();
 });
+document.querySelectorAll("form select").forEach(function (sel) {
+  sel.addEventListener("change", function () {
+    if (sel.value) sel.form.submit();
+  });
+});
