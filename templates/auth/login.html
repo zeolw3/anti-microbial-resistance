@@ -1,12 +1,48 @@
 {% extends "base.html" %}
+{% block title %}Log in - AMR Bridge{% endblock %}
+{% block head_extra %}<link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">{% endblock %}
+
 {% block content %}
-<h1>Log in</h1>
-<form method="post" action="{{ url_for('auth.login') }}">
-  {{ csrf_field() }}
-  <label>Email <input type="email" name="email" required autocomplete="email"></label>
-  <label>Password <input type="password" name="password" required autocomplete="current-password"></label>
-  <button type="submit">Log in</button>
-</form>
-<p><a href="{{ url_for('auth.forgot') }}">Forgot password?</a> ·
-   <a href="{{ url_for('auth.register') }}">Create a patient account</a></p>
+{% set picked = request.form.get('role') or request.args.get('role') %}
+{% if picked not in ['patient', 'doctor', 'lab'] %}{% set picked = 'patient' %}{% endif %}
+
+<div class="auth-wrap">
+  <section class="card auth-card" aria-labelledby="login-title">
+    <h1 id="login-title">Log in</h1>
+    <p class="muted">Choose who you are, then sign in.</p>
+
+    <form class="form" method="post" action="{{ url_for('auth.login') }}">
+      {{ csrf_field() }}
+      <fieldset class="role-picker">
+        <legend class="sr-only">I am a</legend>
+        <div class="role-options">
+          {% for value, label, hint in [('patient', 'Patient', 'Your record'), ('doctor', 'Doctor', 'Shared records'), ('lab', 'Laboratory', 'Sample results')] %}
+          <label class="role-option">
+            <input type="radio" name="role" value="{{ value }}" {% if picked == value %}checked{% endif %}>
+            <span class="role-tile role-tile--{{ value }}">
+              <span class="tile-initial" aria-hidden="true">{{ label[0] }}</span>
+              <span class="tile-name">{{ label }}</span>
+              <span class="tile-hint">{{ hint }}</span>
+            </span>
+          </label>
+          {% endfor %}
+        </div>
+      </fieldset>
+
+      <div class="field">
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" maxlength="254" required autocomplete="username" value="{{ request.form.get('email', '') }}">
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" maxlength="128" required autocomplete="current-password">
+      </div>
+      <button class="btn btn--block" type="submit">Log in</button>
+    </form>
+
+    <p class="auth-links"><a href="{{ url_for('auth.forgot') }}">Forgot password?</a></p>
+  </section>
+
+  <p class="auth-foot">New patient? <a href="{{ url_for('auth.register') }}">Create an account</a>. Doctor and laboratory accounts are set up by an administrator.</p>
+</div>
 {% endblock %}
