@@ -1,1 +1,13 @@
-
+{% extends "base.html" %}
+{# PLACEHOLDER owned by the doctor dashboard developer. See API_CONTRACT.md. #}
+{% block title %}Doctor - AMR Bridge{% endblock %}
+{% block content %}
+<h1>{{ doctor.name }} <small>{{ doctor.id }}</small></h1>
+<section class="card">
+  <h2>Patients who shared with you</h2>
+  {% for item in shared_patients %}
+    <p><a href="{{ url_for('doctor.patient_detail', patient_id=item.patient.id) }}">{{ item.patient.name }} ({{ item.patient.id }})</a>
+       - {{ item.category_labels | join(', ') }}</p>
+  {% else %}<p>No patient has shared records with you.</p>{% endfor %}
+</section>
+{% endblock %}
