@@ -3,8 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0e2a3b">
   <title>{% block title %}AMR Bridge{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
   {% block head_extra %}{% endblock %}
 </head>
 <body>
@@ -23,7 +25,7 @@
     </div>
     <div class="role-bar">
       <div class="container role-row">
-        <span>
+        <span class="role-status">
           {% if current_user %}Viewing as <strong>{{ current_user.name }}</strong> ({{ current_user.role_label }}, {{ current_user.id }})
           {% else %}No demo identity selected{% endif %}
         </span>
@@ -40,6 +42,7 @@
               </optgroup>
             {% endfor %}
           </select>
+          {# app.js hides this button and switches as soon as a role is chosen. It stays for browsers without JavaScript. #}
           <button class="btn" type="submit">Switch</button>
         </form>
       </div>
