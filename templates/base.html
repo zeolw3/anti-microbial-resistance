@@ -16,37 +16,27 @@
   <header class="site-header">
     <div class="container header-row">
       <a class="brand" href="{{ url_for('index') }}"><span class="brand-mark" aria-hidden="true"></span>AMR Bridge</a>
+      {% if current_user %}
       <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
       <nav id="site-nav" class="site-nav" aria-label="Main">
-        {% for endpoint, label in [('patient.dashboard', 'Patient'), ('doctor.dashboard', 'Doctor'), ('lab.dashboard', 'Laboratory')] %}
-          <a href="{{ url_for(endpoint) }}" {% if request.blueprint == endpoint.split('.')[0] %}aria-current="page"{% endif %}>{{ label }}</a>
-        {% endfor %}
+        {# Only the signed-in role's own page is linked, so no link can lead to a 403. #}
+        {% set own = {'patient': 'patient.dashboard', 'doctor': 'doctor.dashboard', 'lab': 'lab.dashboard'}[current_user.role] %}
+        <a href="{{ url_for(own) }}" aria-current="page">{{ current_user.role_label }} workspace</a>
+        <a href="{{ url_for('index') }}">Choose another account</a>
       </nav>
+      {% endif %}
     </div>
+    {% if current_user %}
     <div class="role-bar">
       <div class="container role-row">
-        <span class="role-status">
-          {% if current_user %}Viewing as <strong>{{ current_user.name }}</strong> ({{ current_user.role_label }}, {{ current_user.id }})
-          {% else %}No demo identity selected{% endif %}
-        </span>
-        <form method="post" action="{{ url_for('switch_role') }}" class="role-form">
+        <span class="role-status">Signed in as <strong>{{ current_user.name }}</strong> ({{ current_user.role_label }}, {{ current_user.id }})</span>
+        <form method="post" action="{{ url_for('exit_role') }}" class="role-form">
           {{ csrf_field() }}
-          <label for="identity">Demo role</label>
-          <select id="identity" name="identity" required>
-            <option value="">Choose…</option>
-            {% for group in demo_identities %}
-              <optgroup label="{{ group.label }}">
-                {% for person in group.people %}
-                  <option value="{{ group.role }}:{{ person.id }}" {% if current_user and current_user.id == person.id %}selected{% endif %}>{{ person.name }} - {{ person.id }}</option>
-                {% endfor %}
-              </optgroup>
-            {% endfor %}
-          </select>
-          {# app.js hides this button and switches as soon as a role is chosen. It stays for browsers without JavaScript. #}
-          <button class="btn" type="submit">Switch</button>
+          <button class="btn btn--secondary" type="submit">Switch account</button>
         </form>
       </div>
     </div>
+    {% endif %}
   </header>
 
   <main id="main" class="container">
