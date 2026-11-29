@@ -1,1 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <h1>Connecting antibiotic history, laboratory findings and clinical review</h1>
+  <p>Patients keep their record private and choose what each doctor can see. Every record here is synthetic.</p>
+  {% if not demo_identities[0].people %}
+    <p class="flash flash--error">No demo data yet. Run <code>python seed.py</code>, then reload.</p>
+  {% endif %}
+</section>
 
+<div class="grid">
+  {% set blurbs = {'patient': 'Record courses and notes, and control sharing.',
+                   'doctor': 'Review records that patients have shared.',
+                   'lab': 'Enter findings for assigned samples.'} %}
+  {% for group in demo_identities %}
+    <section class="card">
+      <h2>{{ group.label }}</h2>
+      <p>{{ blurbs[group.role] }}</p>
+      {% for person in group.people %}
+        <form method="post" action="{{ url_for('switch_role') }}">
+          {{ csrf_field() }}
+          <input type="hidden" name="identity" value="{{ group.role }}:{{ person.id }}">
+          <button class="btn btn--block" type="submit">Enter as {{ person.name }} ({{ person.id }})</button>
+        </form>
+      {% endfor %}
+    </section>
+  {% endfor %}
+</div>
+{% endblock %}
