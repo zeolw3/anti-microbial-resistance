@@ -3,11 +3,11 @@ from datetime import datetime, timezone
 from io import BytesIO
 from xml.sax.saxutils import escape
 
-from reportslab.lib import colors
-from reportslab.lib.pagesizes import A4
-from reportslab.lib.styles import getSampleStyleSheet
-from reportslab.lib.units import mm
-from reportslab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import getSampleStyleSheet
+from reportlab.lib.units import mm
+from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 DISCLAIMER = "SYNTHETIC DEMONSTRATION DATA - not a medical record. Not for clinical use."
 NOT_SHARED = "Not shared by the patient."
