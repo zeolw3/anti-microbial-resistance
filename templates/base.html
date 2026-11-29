@@ -27,18 +27,30 @@
         {% elif current_user.role == 'doctor' %}
         <a href="{{ url_for('guard.doctor_tool') }}" {% if request.blueprint == 'guard' %}aria-current="page"{% endif %}>Tapering planner</a>
         {% endif %}
-        <a href="{{ url_for('index') }}">Choose another account</a>
+        {% if demo_mode %}<a href="{{ url_for('index') }}">Choose another account</a>{% endif %}
       </nav>
+      {% elif not demo_mode %}
+      <div class="header-actions">
+        <a href="{{ url_for('auth.login') }}">Log in</a>
+        <a class="is-primary" href="{{ url_for('auth.register') }}">Register</a>
+      </div>
       {% endif %}
     </div>
     {% if current_user %}
     <div class="role-bar">
       <div class="container role-row">
         <span class="role-status">Signed in as <strong>{{ current_user.name }}</strong> ({{ current_user.role_label }}, {{ current_user.id }})</span>
+        {% if demo_mode %}
         <form method="post" action="{{ url_for('exit_role') }}" class="role-form">
           {{ csrf_field() }}
           <button class="btn btn--secondary" type="submit">Switch account</button>
         </form>
+        {% else %}
+        <form method="post" action="{{ url_for('auth.logout') }}" class="role-form">
+          {{ csrf_field() }}
+          <button class="btn btn--secondary" type="submit">Log out</button>
+        </form>
+        {% endif %}
       </div>
     </div>
     {% endif %}
@@ -53,7 +65,8 @@
 
   <footer class="site-footer">
     <div class="container">
-      <strong>AMR Bridge</strong> - biotechnology hackathon prototype. Synthetic data only. Not a medical device and not for clinical decisions.
+      <strong>AMR Bridge</strong> - biotechnology hackathon prototype. Not a medical device and not for clinical decisions.
+      {% if not demo_mode %}<a class="footer-link" href="{{ url_for('auth.privacy') }}">Privacy</a>{% endif %}
     </div>
   </footer>
 
