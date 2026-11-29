@@ -7,7 +7,7 @@ from flask import Blueprint, abort, flash, g, redirect, render_template, request
 from extensions import db
 from models import Doctor
 from services import database as data
-from services.pdf_report import generate_patient_pdf
+from services.pdf_reports import build_pdf
 from services.permissions import CATEGORY_LABELS, log_event, role_required
 
 bp = Blueprint("doctor", __name__, url_prefix="/doctor")
