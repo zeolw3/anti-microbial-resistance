@@ -135,8 +135,7 @@ def create_app(test_config=None):
     for code in (400, 403, 404, 405, 413):
         app.register_error_handler(code, error_page)
 
-    seed_demo = test_config is None and 
-os.environ.get("AUTO_SEED_DEMO", "1") != "0"
+    seed_demo = test_config is None and os.environ.get("AUTO_SEED_DEMO", "1") != "0"
     with app.app_context():
         init_database(app, seed_demo=seed_demo)
 
