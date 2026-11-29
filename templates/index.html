@@ -59,10 +59,11 @@
 </section>
 
 <div class="role-grid">
-  {% for role, label in [('patient', 'Patients'), ('doctor', 'Doctors'), ('lab', 'Laboratory technicians')] %}
+  {% for role, label, action in [('patient', 'Patients', 'Log in as a patient'), ('doctor', 'Doctors', 'Log in as a doctor'), ('lab', 'Laboratory technicians', 'Log in as laboratory')] %}
   <section class="card role-card role-card--{{ role }}" aria-labelledby="role-{{ role }}">
     <h2 id="role-{{ role }}">{{ label }}</h2>
     <p class="muted">{{ blurbs[role] }}</p>
+    {% if not current_user %}<a class="btn btn--secondary" href="{{ url_for('auth.login', role=role) }}">{{ action }}</a>{% endif %}
   </section>
   {% endfor %}
 </div>
