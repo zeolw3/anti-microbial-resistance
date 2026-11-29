@@ -1,1 +1,86 @@
+{% extends "base.html" %}
+{# PLACEHOLDER owned by the patient dashboard developer. See API_CONTRACT.md. #}
+{% block title %}Patient - AMR Bridge{% endblock %}
+{% block content %}
+<h1>{{ patient.name }} <small>{{ patient.id }}</small></h1>
 
+<section class="card">
+  <h2>Pattern review</h2>
+  {% for flag in patterns.flags %}
+    <p><span class="badge badge--{{ flag.severity }}">{{ flag.severity }}</span> <strong>{{ flag.title }}.</strong> {{ flag.message }}</p>
+  {% else %}<p>No flags.</p>{% endfor %}
+  <p class="muted">{{ patterns.note }}</p>
+</section>
+
+<section class="card">
+  <h2>Antibiotic history</h2>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Antibiotic</th><th>AWaRe</th><th>Start</th><th>Prescribed</th><th>Source</th></tr></thead>
+    <tbody>{% for c in courses %}
+      <tr><td>{{ c.antibiotic_name }}</td><td>{{ c.aware_category }}</td><td>{{ c.start_date }}</td>
+          <td>{{ c.prescription.prescribed_on if c.prescription else 'Not recorded' }}</td><td>{{ c.source }}</td></tr>
+    {% else %}<tr><td colspan="5">No courses.</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <h3>Add a course</h3>
+  <form method="post" action="{{ url_for('patient.add_course') }}" class="form">
+    {{ csrf_field() }}
+    <label>Generic antibiotic name <input name="antibiotic_name" list="antibiotics" maxlength="100" required></label>
+    <datalist id="antibiotics">{% for n in antibiotic_names %}<option value="{{ n }}">{% endfor %}</datalist>
+    <label>Brand name <input name="brand_name" maxlength="100"></label>
+    <label>Start date <input type="date" name="start_date" required></label>
+    <label>End date <input type="date" name="end_date"></label>
+    <label>Dose <input name="dose" maxlength="100"></label>
+    <label>Frequency <input name="frequency" maxlength="100"></label>
+    <label>Reason <input name="reason" maxlength="255"></label>
+    <label>Prescription date <input type="date" name="prescription_date"></label>
+    <label>Prescriber name <input name="prescriber_name" maxlength="100"></label>
+    <button class="btn" type="submit">Save course</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>My notes</h2>
+  {% for n in notes %}<p><strong>{{ n.note_date }}</strong> {{ n.note_text }}</p>{% else %}<p>No notes.</p>{% endfor %}
+  <form method="post" action="{{ url_for('patient.add_note') }}" class="form">
+    {{ csrf_field() }}
+    <label>Date <input type="date" name="note_date"></label>
+    <label>Note <textarea name="note_text" maxlength="2000" required></textarea></label>
+    <button class="btn" type="submit">Save note</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Laboratory reports</h2>
+  {% for r in lab_reports %}
+    <h3>{{ r.sample_id }} - {{ r.specimen_type }}, {{ r.collected_on }}</h3>
+    <ul>{% for x in r.results %}<li>{{ x.organism }}: {{ x.antibiotic_name }} <strong>{{ x.interpretation }}</strong> ({{ x.source }})</li>{% endfor %}</ul>
+  {% else %}<p>No reports.</p>{% endfor %}
+  <h3>Matches with recorded courses</h3>
+  <ul>{% for m in exposure_matches.matches %}<li>{{ m.antibiotic_name }}: {{ m.organism }} reported {{ m.interpretation }}</li>{% else %}<li>None.</li>{% endfor %}</ul>
+  <p class="muted">{{ exposure_matches.disclaimer }}</p>
+</section>
+
+<section class="card">
+  <h2>Sharing</h2>
+  <form method="post" action="{{ url_for('patient.share_record') }}" class="form">
+    {{ csrf_field() }}
+    <label>Doctor <select name="doctor_id" required>{% for d in doctors %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select></label>
+    <fieldset><legend>Categories</legend>
+      {% for c in consent_categories %}<label class="check"><input type="checkbox" name="categories" value="{{ c.key }}"> {{ c.label }}</label>{% endfor %}
+    </fieldset>
+    <button class="btn" type="submit">Share</button>
+  </form>
+  <h3>Active sharing</h3>
+  {% for c in consents if c.active %}
+    <form method="post" action="{{ url_for('patient.revoke_consent', consent_id=c.id) }}" class="inline-row" data-confirm="Revoke this access?">
+      {{ csrf_field() }}<span>{{ c.doctor_name }}: {{ c.category_label }}</span>
+      <button class="btn btn--secondary" type="submit">Revoke</button>
+    </form>
+  {% else %}<p>Your record is private.</p>{% endfor %}
+</section>
+
+<section class="card">
+  <h2>Recent activity on your record</h2>
+  <ul>{% for a in access_log %}<li>{{ a.created_at }} - {{ a.actor_id }} {{ a.action }} {{ a.category or '' }} ({{ a.outcome }})</li>{% endfor %}</ul>
+</section>
+{% endblock %}
