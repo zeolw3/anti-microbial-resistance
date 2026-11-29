@@ -1,48 +1,214 @@
 {% extends "base.html" %}
-{# PLACEHOLDER owned by the doctor dashboard developer. A section is none when NOT shared. #}
-{% block title %}{{ patient.id }} - AMR Bridge{% endblock %}
+{% block title %}{{ patient.name }} - AMR Bridge{% endblock %}
+{% block head_extra %}<link rel="stylesheet" href="{{ url_for('static', filename='css/doctor.css') }}">{% endblock %}
 {% block content %}
-<h1>{{ patient.name }} <small>{{ patient.id }}</small></h1>
-<p><a class="btn" href="{{ url_for('doctor.download_report', patient_id=patient.id) }}">Download PDF report</a></p>
+<p><a href="{{ url_for('doctor.dashboard') }}">Back to your patients</a></p>
 
-<section class="card"><h2>Pattern analysis</h2>
-  {% if patterns is none %}<p class="muted">Not shared.</p>{% else %}
-    {% for f in patterns.flags %}<p><span class="badge badge--{{ f.severity }}">{{ f.severity }}</span> {{ f.title }}: {{ f.message }}</p>{% else %}<p>No flags.</p>{% endfor %}
-    <p class="muted">{{ patterns.note }}</p>
-  {% endif %}
-  {% if exposure_matches is not none %}
-    <h3>Exposure and lab matches</h3>
-    <ul>{% for m in exposure_matches.matches %}<li>{{ m.antibiotic_name }}: {{ m.organism }} reported {{ m.interpretation }}</li>{% else %}<li>None.</li>{% endfor %}</ul>
-    <p class="muted">{{ exposure_matches.disclaimer }}</p>
+<section class="card patient-head">
+  <div class="inline-row">
+    <div>
+      <h1>{{ patient.name }} <small>{{ patient.id }}</small></h1>
+      <p class="muted">
+        {% if patient.birth_year %}Born {{ patient.birth_year }}{% else %}Birth year not recorded{% endif %}
+        {% if patient.sex %}, {{ patient.sex }}{% endif %}
+      </p>
+    </div>
+    <a class="btn btn--secondary" href="{{ url_for('doctor.download_report', patient_id=patient.id) }}">Download PDF report</a>
+  </div>
+  <p class="muted">Shared with you:
+    {% for key in granted_categories %}<span class="badge">{{ category_labels[key] }}</span> {% endfor %}
+  </p>
+  <p class="muted">The PDF contains only these sections plus your own clinical notes. A downloaded PDF cannot be recalled if access is later withdrawn.</p>
+  <nav class="jump-nav" aria-label="Sections on this page">
+    {% if courses is not none %}<a href="#history">Antibiotic history</a>{% endif %}
+    {% if notes is not none %}<a href="#patient-notes">Patient notes</a>{% endif %}
+    {% if lab_reports is not none %}<a href="#labs">Lab reports</a>{% endif %}
+    {% if patterns is not none %}<a href="#patterns">Patterns</a>{% endif %}
+    {% if exposure_matches is not none %}<a href="#matches">Exposure matches</a>{% endif %}
+    <a href="#clinical-notes">My clinical notes</a>
+  </nav>
+</section>
+
+{# ---------- Antibiotic history ---------- #}
+<section class="card" id="history" aria-labelledby="history-h">
+  <h2 id="history-h">Antibiotic history</h2>
+  {% if courses is none %}
+    <p class="not-shared">Not shared. The patient has not granted you this category.</p>
+  {% elif not courses %}
+    <p class="muted">Shared, but no courses are recorded.</p>
+  {% else %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th scope="col">Antibiotic</th><th scope="col">AWaRe</th><th scope="col">Start</th><th scope="col">End</th><th scope="col">Dose and frequency</th><th scope="col">Reason</th><th scope="col">Prescription</th><th scope="col">Source</th></tr>
+      </thead>
+      <tbody>
+        {% for c in courses %}
+        <tr id="course-{{ c.id }}">
+          <td>{{ c.antibiotic_name|title }}{% if c.brand_name %}<br><span class="muted">{{ c.brand_name }}</span>{% endif %}</td>
+          <td><span class="badge {% if c.aware_category in ['Watch', 'Reserve'] %}badge--review{% endif %}">{{ c.aware_category }}</span></td>
+          <td>{{ c.start_date }}</td>
+          <td>{{ c.end_date or "-" }}</td>
+          <td>{{ c.dose or "-" }}{% if c.frequency %}, {{ c.frequency }}{% endif %}</td>
+          <td>{{ c.reason or "-" }}</td>
+          <td>
+            {% if c.prescription %}{{ c.prescription.prescribed_on }}{% if c.prescription.prescriber_name %}<br><span class="muted">{{ c.prescription.prescriber_name }}</span>{% endif %}
+            {% else %}<span class="muted">None recorded</span>{% endif %}
+          </td>
+          <td>{{ c.source }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
   {% endif %}
 </section>
 
-<section class="card"><h2>Antibiotic history</h2>
-  {% if courses is none %}<p class="muted">Not shared.</p>{% else %}
-    <ul>{% for c in courses %}<li>{{ c.start_date }} - {{ c.antibiotic_name }} ({{ c.aware_category }}, {{ c.source }})</li>{% else %}<li>None.</li>{% endfor %}</ul>
+{# ---------- Patient notes ---------- #}
+<section class="card" id="patient-notes" aria-labelledby="pn-h">
+  <h2 id="pn-h">Patient notes</h2>
+  {% if notes is none %}
+    <p class="not-shared">Not shared. The patient has not granted you this category.</p>
+  {% elif not notes %}
+    <p class="muted">Shared, but the patient has written no notes.</p>
+  {% else %}
+    {% for n in notes %}
+    <article class="note">
+      <p class="muted">{{ n.note_date }}</p>
+      <p class="note-text">{{ n.note_text }}</p>
+    </article>
+    {% endfor %}
   {% endif %}
 </section>
 
-<section class="card"><h2>Patient notes</h2>
-  {% if notes is none %}<p class="muted">Not shared.</p>{% else %}
-    {% for n in notes %}<p>{{ n.note_date }} - {{ n.note_text }}</p>{% else %}<p>None.</p>{% endfor %}
+{# ---------- Lab reports ---------- #}
+<section class="card" id="labs" aria-labelledby="lab-h">
+  <h2 id="lab-h">Lab reports</h2>
+  {% if lab_reports is none %}
+    <p class="not-shared">Not shared. The patient has not granted you this category.</p>
+  {% elif not lab_reports %}
+    <p class="muted">Shared, but no reported lab results exist yet.</p>
+  {% else %}
+    {% for r in lab_reports %}
+    <article class="report" id="report-{{ r.id }}">
+      <h3>Sample {{ r.sample_id }} <span class="badge badge--info">{{ r.specimen_type }}</span></h3>
+      <p class="muted">Collected {{ r.collected_on }}{% if r.reported_on %}, reported {{ r.reported_on }}{% endif %}</p>
+      {% if r.lab_notes %}<p>{{ r.lab_notes }}</p>{% endif %}
+      {% if r.results %}
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th scope="col">Organism</th><th scope="col">Antibiotic</th><th scope="col">Result</th><th scope="col">MIC</th></tr></thead>
+          <tbody>
+            {% for res in r.results %}
+            <tr>
+              <td>{{ res.organism }}</td>
+              <td>{{ res.antibiotic_name|title }}</td>
+              <td>
+                <span class="interp interp--{{ res.interpretation|lower }}">{{ res.interpretation }}</span>
+                <span class="muted">{{ {'S': 'Susceptible', 'I': 'Intermediate', 'R': 'Resistant'}[res.interpretation] }}</span>
+              </td>
+              <td>{{ res.mic_value or "-" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="muted">No susceptibility results entered.</p>
+      {% endif %}
+    </article>
+    {% endfor %}
   {% endif %}
 </section>
 
-<section class="card"><h2>Laboratory reports</h2>
-  {% if lab_reports is none %}<p class="muted">Not shared.</p>{% else %}
-    {% for r in lab_reports %}<h3>{{ r.sample_id }} - {{ r.collected_on }}</h3>
-      <ul>{% for x in r.results %}<li>{{ x.organism }}: {{ x.antibiotic_name }} {{ x.interpretation }} ({{ x.source }})</li>{% endfor %}</ul>
-    {% else %}<p>None.</p>{% endfor %}
+{# ---------- Pattern flags ---------- #}
+<section class="card" id="patterns" aria-labelledby="pat-h">
+  <h2 id="pat-h">Pattern flags</h2>
+  {% if patterns is none %}
+    <p class="not-shared">Not shared. The patient has not granted you this category.</p>
+  {% else %}
+    {% if patterns.flags %}
+      {% if courses is none %}
+      <p class="muted">Course details are not shared, so evidence for each flag is hidden.</p>
+      {% endif %}
+      <ul class="flag-list">
+        {% for f in patterns.flags %}
+        <li class="flag flag--{{ f.severity }}">
+          <p><span class="badge {% if f.severity == 'review' %}badge--review{% else %}badge--info{% endif %}">{{ 'For review' if f.severity == 'review' else 'Info' }}</span>
+            <strong>{{ f.title }}</strong></p>
+          <p>{{ f.message }}</p>
+          {% if f.evidence %}
+            {% if f.evidence is string %}
+              <p class="muted">{{ f.evidence }}</p>
+            {% else %}
+              <ul class="muted">{% for e in f.evidence %}<li>{{ e }}</li>{% endfor %}</ul>
+            {% endif %}
+          {% endif %}
+          {% if f.course_ids and courses is not none %}
+          <p class="muted">Related courses:
+            {% for cid in f.course_ids %}<a href="#course-{{ cid }}">course {{ cid }}</a>{% if not loop.last %}, {% endif %}{% endfor %}
+          </p>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="muted">No flags raised on the shared records.</p>
+    {% endif %}
+    {% if patterns.note %}<p class="muted disclaimer">{{ patterns.note }}</p>{% endif %}
   {% endif %}
 </section>
 
-<section class="card"><h2>My clinical notes</h2>
-  {% for n in clinical_notes %}<p>{{ n.created_at }} - {{ n.note_text }}</p>{% else %}<p>None.</p>{% endfor %}
-  <form method="post" action="{{ url_for('doctor.add_clinical_note', patient_id=patient.id) }}" class="form">
+{# ---------- Exposure matches ---------- #}
+<section class="card" id="matches" aria-labelledby="match-h">
+  <h2 id="match-h">Exposure matches</h2>
+  {% if exposure_matches is none %}
+    <p class="not-shared">Not available. This view needs the patient to share antibiotic history, lab reports and pattern analysis together.</p>
+  {% else %}
+    {% if exposure_matches.matches %}
+      {% for m in exposure_matches.matches %}
+      <article class="match">
+        <p><strong>{{ m.antibiotic_name|title }}</strong> result <span class="interp interp--{{ m.interpretation|lower }}">{{ m.interpretation }}</span> for {{ m.organism }}</p>
+        <p class="muted">Sample {{ m.sample_id }}, collected {{ m.collected_on }}</p>
+        <ul>
+          {% for x in m.exposures %}
+          <li>Recorded course of the same antibiotic: {{ x.start_date }}{% if x.end_date %} to {{ x.end_date }}{% endif %} ({{ x.source }}) <span class="muted">- {{ x.timing }}</span></li>
+          {% endfor %}
+        </ul>
+      </article>
+      {% endfor %}
+    {% else %}
+      <p class="muted">No recorded course matches an R result.</p>
+    {% endif %}
+    {% if exposure_matches.disclaimer %}<p class="muted disclaimer">{{ exposure_matches.disclaimer }}</p>{% endif %}
+  {% endif %}
+</section>
+
+{# ---------- Clinical notes ---------- #}
+<section class="card" id="clinical-notes" aria-labelledby="cn-h">
+  <h2 id="cn-h">My clinical notes</h2>
+  <p class="muted">Private to you. The patient and other doctors cannot see these. They stay hidden from you too if the patient withdraws every category.</p>
+
+  <form class="note-form" method="post" action="{{ url_for('doctor.add_clinical_note', patient_id=patient.id) }}">
     {{ csrf_field() }}
-    <label>New note <textarea name="note_text" maxlength="4000" required></textarea></label>
-    <button class="btn" type="submit">Save note</button>
+    <label for="note_text"><strong>New note</strong></label>
+    <textarea id="note_text" name="note_text" rows="4" maxlength="4000" required></textarea>
+    <div class="inline-row">
+      <span class="muted" id="note-count" aria-live="polite">0 / 4000</span>
+      <button class="btn" type="submit">Save note</button>
+    </div>
   </form>
+
+  {% if clinical_notes %}
+    {% for cn in clinical_notes %}
+    <article class="note">
+      <p class="muted">{{ cn.created_at }}</p>
+      <p class="note-text">{{ cn.note_text }}</p>
+    </article>
+    {% endfor %}
+  {% else %}
+    <p class="muted">You have not written any notes for this patient.</p>
+  {% endif %}
 </section>
 {% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/doctor.js') }}"></script>{% endblock %}
