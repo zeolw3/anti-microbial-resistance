@@ -7,7 +7,7 @@ from dotenv import load_dotenv
 from flask import Flask, abort, flash, g, redirect, render_template, request, session, url_for
 from markupsafe import Markup
 
-from blueprints import doctor, lab, patient
+from blueprints import doctor, guard, lab, patient
 from extensions import db
 from models import Doctor, LaboratoryUser, Patient
 from services.database import resolve_database_url
