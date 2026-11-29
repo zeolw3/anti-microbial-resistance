@@ -57,9 +57,8 @@ def add_clinical_note(patient_id):
 @bp.get("/patient/<patient_id>/report.pdf")
 @role_required("doctor")
 def download_report(patient_id):
-    try:
-        pdf = generate_patient_pdf(patient_id, g.user["id"])
-    except PermissionError:
-        abort(403, NO_ACCESS)
+    view = _view_or_403(patient_id)
+    doctor = data.doctor_dict(db.session.get(Doctor, g.user["id"]))
+    pdf = build_pdf(view, doctor)
     return send_file(BytesIO(pdf), mimetype="application/pdf", as_attachment=True,
                      download_name=f"amr-bridge-{patient_id}.pdf", max_age=0)
