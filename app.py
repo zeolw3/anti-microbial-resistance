@@ -8,6 +8,7 @@ from flask import Flask, abort, flash, g, redirect, render_template, request, se
 from markupsafe import Markup
 
 from blueprints import doctor, lab, patient
+from db_init import init_database
 from extensions import db
 from models import Doctor, LaboratoryUser, Patient
 from services.database import resolve_database_url
@@ -134,8 +135,10 @@ def create_app(test_config=None):
     for code in (400, 403, 404, 405, 413):
         app.register_error_handler(code, error_page)
 
+    seed_demo = test_config is None and 
+os.environ.get("AUTO_SEED_DEMO", "1") != "0"
     with app.app_context():
-        db.create_all()
+        init_database(app, seed_demo=seed_demo)
 
     return app
 
