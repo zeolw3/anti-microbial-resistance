@@ -1,0 +1,43 @@
+/* Start page: account chooser. Builds on app.css and theme.css. */
+
+.home-intro { max-width: 44rem; margin: .5rem 0 2rem; }
+.home-intro h1 { margin-bottom: .75rem; }
+.home-intro p { font-size: 1.05rem; color: var(--muted); margin: 0; }
+
+.role-grid { display: grid; gap: 1.5rem; grid-template-columns: 1fr; }
+@media (min-width: 820px) { .role-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+.role-card { display: flex; flex-direction: column; }
+.role-card h2 { margin: 0 0 .4rem; }
+.role-card > p { margin: 0 0 1.1rem; font-size: .95rem; min-height: 3em; }
+.role-card--patient { border-top-color: var(--teal); }
+.role-card--doctor { border-top-color: var(--blue); }
+.role-card--lab { border-top-color: var(--navy); }
+
+.account-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+.account-list form { margin: 0; }
+
+.account {
+  width: 100%; display: flex; align-items: center; gap: .85rem;
+  padding: .7rem .85rem; text-align: left; cursor: pointer;
+  font: inherit; color: var(--text);
+  background: #fff; border: 1px solid var(--border); border-radius: var(--radius);
+  transition: border-color .15s ease, background-color .15s ease;
+}
+.account:hover { background: #f5f9fa; border-color: var(--teal); }
+.account:focus-visible { outline: 3px solid #5ad1d6; outline-offset: 2px; }
+
+.avatar {
+  flex: none; width: 2.6rem; height: 2.6rem; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-family: var(--font-display); font-size: 1.15rem; font-weight: 700; color: #fff;
+  background: var(--teal);
+}
+.role-card--doctor .avatar { background: var(--blue); }
+.role-card--lab .avatar { background: var(--navy); }
+
+.account-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.account-name { font-weight: 600; }
+.account-id { font-size: .82rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.home-note { margin-top: 1.75rem; font-size: .88rem; }
