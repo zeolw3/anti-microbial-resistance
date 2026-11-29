@@ -10,13 +10,29 @@ if (toggle && nav) {
   });
 }
 
-// <form data-confirm="Are you sure?">
+// Confirm forms that have data-confirm
 document.addEventListener("submit", (event) => {
-  const message = event.target.dataset.confirm;
-  if (message && !window.confirm(message)) event.preventDefault();
+  const form = event.target;
+  const message = form.dataset.confirm;
+
+  if (message && !window.confirm(message)) {
+    event.preventDefault();
+  }
 });
-document.querySelectorAll("form select").forEach(function (sel) {
-  sel.addEventListener("change", function () {
-    if (sel.value) sel.form.submit();
+
+// Switch demo role automatically when selected
+const identitySelect = document.getElementById("identity");
+
+if (identitySelect && identitySelect.form) {
+  const switchButton = identitySelect.form.querySelector(
+    'button[type="submit"]'
+  );
+
+  if (switchButton) switchButton.hidden = true;
+
+  identitySelect.addEventListener("change", () => {
+    if (identitySelect.value) {
+      identitySelect.form.requestSubmit();
+    }
   });
-});
+}
