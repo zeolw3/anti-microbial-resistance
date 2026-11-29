@@ -218,3 +218,14 @@ label { font-weight: 600; font-size: .9rem; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+/* ---- signed-out header links and footer link ---- */
+.header-actions { display: flex; align-items: center; gap: .5rem; }
+.header-actions a {
+  color: #c9dce6; text-decoration: none; font-weight: 500;
+  padding: .45rem .85rem; border-radius: var(--radius);
+}
+.header-actions a:hover { color: #fff; }
+.header-actions a.is-primary { background: #5ad1d6; color: var(--navy); font-weight: 600; }
+.header-actions a.is-primary:hover { background: #7fe0e4; color: var(--navy); }
+.footer-link { color: #fff; margin-left: 1rem; }
