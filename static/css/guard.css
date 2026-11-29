@@ -1,0 +1,42 @@
+/* Steroid Guard pages. Builds on app.css and theme.css. */
+
+.guard-head { max-width: 46rem; margin-bottom: 1.75rem; }
+.guard-head p { margin: 0; }
+
+.guard-layout { display: grid; gap: 1.5rem; grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 900px) {
+  .guard-layout { grid-template-columns: 360px minmax(0, 1fr); }
+  .guard-layout > .card:first-child { position: sticky; top: 1rem; }
+}
+.guard-results { display: grid; gap: 1.25rem; }
+.guard-results h2 { margin-top: 0; }
+
+.guard-layout .field { margin-bottom: .9rem; border: 0; padding: 0; }
+.guard-layout .field input:not([type="checkbox"]), .guard-layout .field select, .guard-layout .field textarea {
+  width: 100%; box-sizing: border-box;
+}
+.signs legend { font-weight: 600; font-size: .9rem; margin-bottom: .4rem; padding: 0; }
+.check { display: flex; align-items: center; gap: .5rem; font-weight: 400; margin-bottom: .35rem; }
+
+.photo-preview { display: block; max-width: 100%; max-height: 14rem; margin-top: .6rem; border: 1px solid var(--border); border-radius: var(--radius); }
+
+/* ---- steroid alert ---- */
+.alert { border-radius: var(--radius); padding: 1.25rem 1.5rem; }
+.alert--red {
+  background: #fbeeed; border: 1px solid #e1aaa7; border-left: 6px solid var(--red); color: #4a1512;
+}
+.alert--red h2, .alert--red h3 { color: #7d211d; }
+.alert p { margin: 0 0 .75rem; }
+
+.product { margin-top: 1rem; }
+.product h3 { margin: 0 0 .35rem; }
+.product dl, .plain { display: grid; gap: .55rem; margin: .75rem 0 0; }
+.product dl > div, .plain > div { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: .75rem; }
+.product dt, .plain dt { font-weight: 600; font-size: .88rem; color: var(--muted); }
+.product dd, .plain dd { margin: 0; }
+@media (max-width: 520px) {
+  .product dl > div, .plain > div { grid-template-columns: minmax(0, 1fr); gap: .1rem; }
+}
+
+.ai-text { white-space: pre-wrap; line-height: 1.65; max-width: 62ch; margin: 0; }
+.guard-disclaimer { font-size: .85rem; margin: 0; }
