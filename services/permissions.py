@@ -97,15 +97,15 @@ def revoke_consent(consent_id, patient_id):
 # ---------- demo roles ----------
 
 def role_required(role):
-    """Allow a view only when the demo role switcher is set to this role."""
+    """Allow a view only for a signed-in user with this role."""
     def decorator(view):
         @wraps(view)
         def wrapped(*args, **kwargs):
             if g.user is None:
-                flash("Choose a demo identity first.", "error")
+                flash("Please sign in first.", "error")
                 return redirect(url_for("index"))
             if g.user["role"] != role:
-                abort(403, "This page is not available to the selected demo role.")
+                abort(403, "This page is not available to your account type.")
             return view(*args, **kwargs)
         return wrapped
     return decorator
